@@ -336,4 +336,35 @@ void Graph::for_each_edge(std::function<void(const Edge&)> fn) const {
     }
 }
 
+double Graph::total_weight() const {
+    double total = 0.0;
+    for (auto& [nid, edges] : adj_) {
+        for (auto& e : edges) total += e.weight;
+    }
+    if (!is_directed()) total /= 2.0;
+    return total;
+}
+
+std::vector<NodeId> Graph::leaf_nodes() const {
+    std::vector<NodeId> leaves;
+    for (auto& [nid, edges] : adj_) {
+        if (edges.empty()) leaves.push_back(nid);
+    }
+    std::sort(leaves.begin(), leaves.end());
+    return leaves;
+}
+
+std::vector<NodeId> Graph::root_nodes() const {
+    std::unordered_set<NodeId> has_incoming;
+    for (auto& [nid, edges] : adj_) {
+        for (auto& e : edges) has_incoming.insert(e.dst);
+    }
+    std::vector<NodeId> roots;
+    for (auto& [nid, _] : nodes_) {
+        if (!has_incoming.count(nid)) roots.push_back(nid);
+    }
+    std::sort(roots.begin(), roots.end());
+    return roots;
+}
+
 } // namespace cryo

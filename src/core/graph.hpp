@@ -65,6 +65,10 @@ private:
     EdgeId next_edge_id_ = 0;
     size_t edge_count_ = 0;
 
+    double total_weight() const;
+    std::vector<NodeId> leaf_nodes() const;
+    std::vector<NodeId> root_nodes() const;
+
     static const std::vector<Edge> empty_edges_;
 };
 
