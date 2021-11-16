@@ -42,4 +42,6 @@ struct LevelOrder {
 };
 LevelOrder level_order(const Graph& g, NodeId start);
 
+size_t count_reachable(const Graph& g, NodeId start);
+
 } // namespace cryo

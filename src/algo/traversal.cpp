@@ -379,4 +379,9 @@ LevelOrder level_order(const Graph& g, NodeId start) {
     return result;
 }
 
+size_t count_reachable(const Graph& g, NodeId start) {
+    auto res = bfs(g, start);
+    return res.order.size();
+}
+
 } // namespace cryo
