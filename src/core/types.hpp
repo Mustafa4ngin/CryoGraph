@@ -19,6 +19,10 @@ using PropertyMap = std::unordered_map<std::string, PropertyValue>;
 
 enum class GraphType { Directed, Undirected };
 
+inline const char* graph_type_str(GraphType t) {
+    return t == GraphType::Directed ? "directed" : "undirected";
+}
+
 struct Edge {
     EdgeId   id;
     NodeId   src;
