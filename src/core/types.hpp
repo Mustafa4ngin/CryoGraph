@@ -42,6 +42,10 @@ struct Edge {
     bool operator<(const Edge& o) const {
         return weight < o.weight;
     }
+
+    bool operator!=(const Edge& o) const {
+        return !(*this == o);
+    }
 };
 
 struct NodeData {
