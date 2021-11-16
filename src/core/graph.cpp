@@ -367,4 +367,17 @@ std::vector<NodeId> Graph::root_nodes() const {
     return roots;
 }
 
+bool Graph::is_tree() const {
+    if (is_directed()) return false;
+    if (node_count() == 0) return true;
+    size_t unique_edges = 0;
+    std::unordered_set<EdgeId> seen;
+    for (auto& [nid, edges] : adj_) {
+        for (auto& e : edges) {
+            if (e.src <= e.dst && seen.insert(e.id).second) unique_edges++;
+        }
+    }
+    return unique_edges == node_count() - 1;
+}
+
 } // namespace cryo

@@ -68,6 +68,8 @@ private:
     double total_weight() const;
     std::vector<NodeId> leaf_nodes() const;
     std::vector<NodeId> root_nodes() const;
+    bool is_empty() const { return nodes_.empty(); }
+    bool is_tree() const;
 
     static const std::vector<Edge> empty_edges_;
 };
