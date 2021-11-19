@@ -248,4 +248,16 @@ Graph GraphGenerator::random_weighted(size_t n, double edge_prob,
     return g;
 }
 
+Graph GraphGenerator::bipartite(size_t n1, size_t n2, double edge_prob) {
+    Graph g(GraphType::Undirected);
+    for (size_t i = 0; i < n1 + n2; i++) g.add_node_with_id(i);
+    std::uniform_real_distribution<double> dist(0.0, 1.0);
+    for (size_t i = 0; i < n1; i++) {
+        for (size_t j = n1; j < n1 + n2; j++) {
+            if (dist(rng_) < edge_prob) g.add_edge(i, j);
+        }
+    }
+    return g;
+}
+
 } // namespace cryo

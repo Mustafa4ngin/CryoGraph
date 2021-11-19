@@ -30,6 +30,8 @@ public:
     Graph random_weighted(size_t n, double edge_prob, double min_w, double max_w,
                           GraphType type = GraphType::Undirected);
 
+    Graph bipartite(size_t n1, size_t n2, double edge_prob);
+
 private:
     std::mt19937_64 rng_;
 };
