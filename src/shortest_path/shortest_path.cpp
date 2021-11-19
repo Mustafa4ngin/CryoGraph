@@ -199,4 +199,8 @@ double path_weight(const Graph& g, const std::vector<NodeId>& path) {
     return total;
 }
 
+size_t path_length(const std::vector<NodeId>& path) {
+    return path.size() > 0 ? path.size() - 1 : 0;
+}
+
 } // namespace cryo

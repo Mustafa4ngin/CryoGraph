@@ -34,5 +34,6 @@ struct APSPResult {
 APSPResult floyd_warshall(const Graph& g);
 
 double path_weight(const Graph& g, const std::vector<NodeId>& path);
+size_t path_length(const std::vector<NodeId>& path);
 
 } // namespace cryo
