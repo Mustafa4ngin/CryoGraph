@@ -34,4 +34,6 @@ MSTResult boruvka(const Graph& g);
 
 bool is_spanning_tree(const Graph& g, const MSTResult& mst);
 
+double mst_weight_ratio(const Graph& g, const MSTResult& mst);
+
 } // namespace cryo

@@ -184,4 +184,10 @@ bool is_spanning_tree(const Graph& g, const MSTResult& mst) {
     return mst.edges.size() == g.node_count() - 1 && !mst.is_forest;
 }
 
+double mst_weight_ratio(const Graph& g, const MSTResult& mst) {
+    double total = g.total_weight();
+    if (total < 1e-15) return 0.0;
+    return mst.total_weight / total;
+}
+
 } // namespace cryo
