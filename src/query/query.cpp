@@ -199,4 +199,18 @@ std::vector<NodeId> k_hop_neighbors(const Graph& g, NodeId src, size_t k) {
     return result;
 }
 
+double jaccard_similarity(const Graph& g, NodeId a, NodeId b) {
+    auto na = g.neighbors(a);
+    auto nb = g.neighbors(b);
+    std::unordered_set<NodeId> sa(na.begin(), na.end());
+    std::unordered_set<NodeId> sb(nb.begin(), nb.end());
+    size_t intersect = 0;
+    for (auto n : sa) {
+        if (sb.count(n)) intersect++;
+    }
+    size_t union_size = sa.size() + sb.size() - intersect;
+    if (union_size == 0) return 0.0;
+    return static_cast<double>(intersect) / static_cast<double>(union_size);
+}
+
 } // namespace cryo

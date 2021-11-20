@@ -33,4 +33,6 @@ MotifResult find_triangles(const Graph& g, size_t max_results = 1000);
 
 std::vector<NodeId> k_hop_neighbors(const Graph& g, NodeId src, size_t k);
 
+double jaccard_similarity(const Graph& g, NodeId a, NodeId b);
+
 } // namespace cryo
