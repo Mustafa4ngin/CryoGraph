@@ -24,5 +24,8 @@ CentralityMap eigenvector_centrality(const Graph& g, size_t max_iter = 100,
 CentralityMap harmonic_centrality(const Graph& g);
 
 NodeId max_centrality_node(const CentralityMap& cm);
+NodeId min_centrality_node(const CentralityMap& cm);
+
+CentralityMap normalize_centrality(const CentralityMap& cm);
 
 } // namespace cryo

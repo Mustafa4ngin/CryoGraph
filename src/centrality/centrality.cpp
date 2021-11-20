@@ -269,4 +269,25 @@ NodeId max_centrality_node(const CentralityMap& cm) {
     return best;
 }
 
+NodeId min_centrality_node(const CentralityMap& cm) {
+    NodeId best = INVALID_NODE;
+    double best_val = std::numeric_limits<double>::max();
+    for (auto& [nid, val] : cm) {
+        if (val < best_val) {
+            best_val = val;
+            best = nid;
+        }
+    }
+    return best;
+}
+
+CentralityMap normalize_centrality(const CentralityMap& cm) {
+    double max_val = 0.0;
+    for (auto& [_, val] : cm) max_val = std::max(max_val, val);
+    CentralityMap result;
+    if (max_val < 1e-15) return cm;
+    for (auto& [nid, val] : cm) result[nid] = val / max_val;
+    return result;
+}
+
 } // namespace cryo
