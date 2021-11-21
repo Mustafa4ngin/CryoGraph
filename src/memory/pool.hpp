@@ -102,6 +102,7 @@ public:
 
     bool has_leaks() const { return current_ > 0; }
     std::string report() const;
+    void reset();
 
 private:
     size_t current_ = 0;

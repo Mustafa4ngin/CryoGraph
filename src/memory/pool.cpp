@@ -147,6 +147,13 @@ void MemoryTracker::track_deallocation(size_t size) {
     total_deallocs_++;
 }
 
+void MemoryTracker::reset() {
+    current_ = 0;
+    peak_ = 0;
+    total_allocs_ = 0;
+    total_deallocs_ = 0;
+}
+
 std::string MemoryTracker::report() const {
     std::ostringstream oss;
     oss << "MemoryTracker: current=" << current_ << " peak=" << peak_
