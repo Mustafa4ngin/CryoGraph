@@ -317,4 +317,11 @@ Graph condensation(const Graph& g) {
     return cond;
 }
 
+size_t largest_component_size(const Graph& g) {
+    auto cc = connected_components(g);
+    size_t max_size = 0;
+    for (auto& c : cc.components) max_size = std::max(max_size, c.size());
+    return max_size;
+}
+
 } // namespace cryo

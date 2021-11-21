@@ -26,4 +26,6 @@ bool is_strongly_connected(const Graph& g);
 
 Graph condensation(const Graph& g);
 
+size_t largest_component_size(const Graph& g);
+
 } // namespace cryo
