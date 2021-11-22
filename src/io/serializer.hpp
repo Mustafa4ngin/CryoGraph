@@ -23,6 +23,8 @@ public:
 
     static std::string to_edge_list_string(const Graph& g);
     static std::string to_dot_string(const Graph& g, const std::string& name = "G");
+
+    static size_t binary_size(const Graph& g);
 };
 
 } // namespace cryo
