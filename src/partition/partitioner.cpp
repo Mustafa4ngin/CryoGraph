@@ -150,4 +150,8 @@ PartitionResult balanced_partition(const Graph& g, size_t k) {
     return res;
 }
 
+size_t partition_edge_cut(const Graph& g, const PartitionResult& pr) {
+    return pr.edge_cut(g);
+}
+
 } // namespace cryo

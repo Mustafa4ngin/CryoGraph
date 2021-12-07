@@ -20,4 +20,6 @@ PartitionResult label_propagation(const Graph& g, size_t k, size_t max_iter = 50
 
 PartitionResult balanced_partition(const Graph& g, size_t k);
 
+size_t partition_edge_cut(const Graph& g, const PartitionResult& pr);
+
 } // namespace cryo
