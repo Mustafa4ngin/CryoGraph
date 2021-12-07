@@ -157,6 +157,16 @@ void assert_throws(Fn fn, const std::string& ctx = "expected exception") {
     if (!caught) throw AssertionError(ctx);
 }
 
+template<typename A, typename B>
+void assert_ge(const A& a, const B& b, const std::string& ctx = "") {
+    if (!(a >= b)) {
+        std::ostringstream oss;
+        oss << "expected " << a << " >= " << b;
+        if (!ctx.empty()) oss << " (" << ctx << ")";
+        throw AssertionError(oss.str());
+    }
+}
+
 } // namespace cryo_test
 
 #define CRYO_TEST(suite, name) \
