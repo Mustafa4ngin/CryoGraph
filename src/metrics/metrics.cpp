@@ -230,6 +230,22 @@ GraphSummary summarize(const Graph& g) {
     return s;
 }
 
+double average_path_length(const Graph& g) {
+    auto ids = g.node_ids();
+    double total = 0.0;
+    size_t pairs = 0;
+    for (auto src : ids) {
+        auto dists = bfs_distances(g, src);
+        for (auto& [dst, d] : dists) {
+            if (src != dst) {
+                total += static_cast<double>(d);
+                pairs++;
+            }
+        }
+    }
+    return pairs > 0 ? total / static_cast<double>(pairs) : 0.0;
+}
+
 std::string GraphSummary::to_string() const {
     std::ostringstream oss;
     oss << "Nodes: " << nodes

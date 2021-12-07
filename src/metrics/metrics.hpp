@@ -34,4 +34,6 @@ struct GraphSummary {
 
 GraphSummary summarize(const Graph& g);
 
+double average_path_length(const Graph& g);
+
 } // namespace cryo
