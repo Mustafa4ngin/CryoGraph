@@ -56,6 +56,12 @@ public:
     void for_each_node(std::function<void(NodeId)> fn) const;
     void for_each_edge(std::function<void(const Edge&)> fn) const;
 
+    double total_weight() const;
+    std::vector<NodeId> leaf_nodes() const;
+    std::vector<NodeId> root_nodes() const;
+    bool is_empty() const { return nodes_.empty(); }
+    bool is_tree() const;
+
 private:
     GraphType type_;
     std::unordered_map<NodeId, NodeData> nodes_;
@@ -64,12 +70,6 @@ private:
     NodeId next_node_id_ = 0;
     EdgeId next_edge_id_ = 0;
     size_t edge_count_ = 0;
-
-    double total_weight() const;
-    std::vector<NodeId> leaf_nodes() const;
-    std::vector<NodeId> root_nodes() const;
-    bool is_empty() const { return nodes_.empty(); }
-    bool is_tree() const;
 
     static const std::vector<Edge> empty_edges_;
 };
