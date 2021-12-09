@@ -260,4 +260,16 @@ Graph GraphGenerator::bipartite(size_t n1, size_t n2, double edge_prob) {
     return g;
 }
 
+Graph GraphGenerator::petersen() {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 10; i++) g.add_node_with_id(i);
+    // Outer cycle
+    for (int i = 0; i < 5; i++) g.add_edge(i, (i + 1) % 5);
+    // Inner pentagram
+    for (int i = 0; i < 5; i++) g.add_edge(5 + i, 5 + (i + 2) % 5);
+    // Spokes
+    for (int i = 0; i < 5; i++) g.add_edge(i, i + 5);
+    return g;
+}
+
 } // namespace cryo

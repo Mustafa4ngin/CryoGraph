@@ -31,6 +31,7 @@ public:
                           GraphType type = GraphType::Undirected);
 
     Graph bipartite(size_t n1, size_t n2, double edge_prob);
+    Graph petersen();
 
 private:
     std::mt19937_64 rng_;
