@@ -52,6 +52,10 @@ struct NodeData {
     NodeId      id;
     PropertyMap props;
     explicit NodeData(NodeId nid = INVALID_NODE) : id(nid) {}
+
+    bool has_property(const std::string& key) const {
+        return props.count(key) > 0;
+    }
 };
 
 } // namespace cryo
