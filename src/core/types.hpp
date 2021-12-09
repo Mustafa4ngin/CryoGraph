@@ -13,6 +13,7 @@ using EdgeId = uint64_t;
 
 constexpr NodeId INVALID_NODE = std::numeric_limits<NodeId>::max();
 constexpr double INF_WEIGHT = std::numeric_limits<double>::infinity();
+constexpr double DEFAULT_WEIGHT = 1.0;
 
 using PropertyValue = std::variant<int64_t, double, std::string, bool>;
 using PropertyMap = std::unordered_map<std::string, PropertyValue>;
