@@ -324,4 +324,8 @@ size_t largest_component_size(const Graph& g) {
     return max_size;
 }
 
+size_t component_count(const Graph& g) {
+    return connected_components(g).count();
+}
+
 } // namespace cryo
