@@ -43,6 +43,24 @@ ctest --output-on-failure
 ./cryograph_tests
 ```
 
+## Project Structure
+
+```
+src/
+├── core/           Core graph data structures and types
+├── algo/           Graph traversal algorithms
+├── shortest_path/  Shortest path algorithms
+├── components/     Connected components and SCC
+├── centrality/     Centrality metrics
+├── mst/            Minimum spanning tree algorithms
+├── generator/      Graph generators
+├── io/             Serialization and export
+├── partition/      Graph partitioning
+├── query/          Pattern matching and queries
+├── memory/         Custom memory allocators
+└── metrics/        Graph-level analytics
+```
+
 ## License
 
 MIT
