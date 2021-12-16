@@ -35,4 +35,6 @@ std::vector<NodeId> k_hop_neighbors(const Graph& g, NodeId src, size_t k);
 
 double jaccard_similarity(const Graph& g, NodeId a, NodeId b);
 
+size_t graph_diameter_approx(const Graph& g, size_t samples = 10);
+
 } // namespace cryo

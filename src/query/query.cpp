@@ -213,4 +213,16 @@ double jaccard_similarity(const Graph& g, NodeId a, NodeId b) {
     return static_cast<double>(intersect) / static_cast<double>(union_size);
 }
 
+size_t graph_diameter_approx(const Graph& g, size_t samples) {
+    auto ids = g.node_ids();
+    if (ids.size() <= 1) return 0;
+    size_t max_dist = 0;
+    size_t step = std::max((size_t)1, ids.size() / samples);
+    for (size_t i = 0; i < ids.size(); i += step) {
+        auto nhood = k_hop_neighbors(g, ids[i], ids.size());
+        max_dist = std::max(max_dist, nhood.size());
+    }
+    return max_dist;
+}
+
 } // namespace cryo
