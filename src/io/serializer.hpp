@@ -25,6 +25,9 @@ public:
     static std::string to_dot_string(const Graph& g, const std::string& name = "G");
 
     static size_t binary_size(const Graph& g);
+
+    static constexpr uint32_t FORMAT_MAGIC = 0x43525947;
+    static constexpr uint32_t FORMAT_VERSION = 1;
 };
 
 } // namespace cryo
