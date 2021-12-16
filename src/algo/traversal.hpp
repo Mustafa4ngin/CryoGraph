@@ -44,4 +44,6 @@ LevelOrder level_order(const Graph& g, NodeId start);
 
 size_t count_reachable(const Graph& g, NodeId start);
 
+bool is_dag(const Graph& g);
+
 } // namespace cryo

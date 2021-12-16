@@ -384,4 +384,8 @@ size_t count_reachable(const Graph& g, NodeId start) {
     return res.order.size();
 }
 
+bool is_dag(const Graph& g) {
+    return g.is_directed() && !has_cycle(g);
+}
+
 } // namespace cryo
