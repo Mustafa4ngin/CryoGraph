@@ -101,6 +101,7 @@ public:
     size_t total_deallocations() const { return total_deallocs_; }
 
     bool has_leaks() const { return current_ > 0; }
+    size_t leaked_bytes() const { return current_; }
     std::string report() const;
     void reset();
 
