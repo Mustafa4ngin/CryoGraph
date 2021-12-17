@@ -380,4 +380,17 @@ bool Graph::is_tree() const {
     return unique_edges == node_count() - 1;
 }
 
+size_t Graph::max_degree() const {
+    size_t max_d = 0;
+    for (auto& [nid, _] : nodes_) max_d = std::max(max_d, degree(nid));
+    return max_d;
+}
+
+size_t Graph::min_degree() const {
+    if (nodes_.empty()) return 0;
+    size_t min_d = SIZE_MAX;
+    for (auto& [nid, _] : nodes_) min_d = std::min(min_d, degree(nid));
+    return min_d;
+}
+
 } // namespace cryo

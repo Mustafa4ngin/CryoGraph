@@ -61,6 +61,8 @@ public:
     std::vector<NodeId> root_nodes() const;
     bool is_empty() const { return nodes_.empty(); }
     bool is_tree() const;
+    size_t max_degree() const;
+    size_t min_degree() const;
 
 private:
     GraphType type_;
