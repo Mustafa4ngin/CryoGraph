@@ -199,3 +199,28 @@ CRYO_TEST(PathWeight, NoEdge) {
     auto g = make_weighted_dag();
     assert_near(path_weight(g, {0, 4}), INF_WEIGHT);
 }
+
+// ── Floyd-Warshall vector optimization tests ───────────────────────────────
+
+CRYO_TEST(FloydWarshall, VectorOptCorrectness) {
+    Graph g(GraphType::Directed);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1, 1.0); g.add_edge(1, 2, 2.0);
+    g.add_edge(2, 3, 3.0); g.add_edge(0, 3, 10.0);
+    auto res = floyd_warshall(g);
+    assert_near(res.dist[0][3], 6.0);
+    assert_near(res.dist[0][2], 3.0);
+    auto p = res.path(0, 3);
+    assert_eq(p.size(), (size_t)4);
+    assert_eq(p[0], (NodeId)0);
+    assert_eq(p[3], (NodeId)3);
+}
+
+CRYO_TEST(FloydWarshall, VectorOptUndirected) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 3; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1, 2.0); g.add_edge(1, 2, 3.0);
+    auto res = floyd_warshall(g);
+    assert_near(res.dist[0][2], 5.0);
+    assert_near(res.dist[2][0], 5.0);
+}

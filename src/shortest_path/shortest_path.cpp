@@ -155,34 +155,53 @@ bool APSPResult::reachable(NodeId src, NodeId dst) const {
 APSPResult floyd_warshall(const Graph& g) {
     APSPResult res;
     auto ids = g.node_ids();
+    size_t n = ids.size();
+    if (n == 0) return res;
 
-    for (auto u : ids) {
-        for (auto v : ids) {
-            res.dist[u][v] = (u == v) ? 0.0 : INF_WEIGHT;
-            res.next[u][v] = INVALID_NODE;
-        }
-    }
+    // Build NodeId <-> index mapping for O(1) array access
+    std::unordered_map<NodeId, size_t> id_to_idx;
+    id_to_idx.reserve(n);
+    for (size_t i = 0; i < n; i++) id_to_idx[ids[i]] = i;
 
-    for (auto u : ids) {
-        for (auto& e : g.out_edges(u)) {
-            if (e.weight < res.dist[u][e.dst]) {
-                res.dist[u][e.dst] = e.weight;
-                res.next[u][e.dst] = e.dst;
+    // Use flat 2D vectors instead of nested hash maps
+    std::vector<double> dist(n * n, INF_WEIGHT);
+    std::vector<NodeId> next(n * n, INVALID_NODE);
+
+    for (size_t i = 0; i < n; i++) dist[i * n + i] = 0.0;
+
+    for (size_t i = 0; i < n; i++) {
+        for (auto& e : g.out_edges(ids[i])) {
+            size_t j = id_to_idx[e.dst];
+            if (e.weight < dist[i * n + j]) {
+                dist[i * n + j] = e.weight;
+                next[i * n + j] = e.dst;
             }
         }
     }
 
-    for (auto k : ids) {
-        for (auto i : ids) {
-            if (res.dist[i][k] == INF_WEIGHT) continue;
-            for (auto j : ids) {
-                if (res.dist[k][j] == INF_WEIGHT) continue;
-                double through_k = res.dist[i][k] + res.dist[k][j];
-                if (through_k < res.dist[i][j]) {
-                    res.dist[i][j] = through_k;
-                    res.next[i][j] = res.next[i][k];
+    for (size_t k = 0; k < n; k++) {
+        for (size_t i = 0; i < n; i++) {
+            double d_ik = dist[i * n + k];
+            if (d_ik == INF_WEIGHT) continue;
+            for (size_t j = 0; j < n; j++) {
+                double d_kj = dist[k * n + j];
+                if (d_kj == INF_WEIGHT) continue;
+                double through_k = d_ik + d_kj;
+                if (through_k < dist[i * n + j]) {
+                    dist[i * n + j] = through_k;
+                    next[i * n + j] = next[i * n + k];
                 }
             }
+        }
+    }
+
+    // Convert back to APSPResult hash maps
+    for (size_t i = 0; i < n; i++) {
+        auto& d_row = res.dist[ids[i]];
+        auto& n_row = res.next[ids[i]];
+        for (size_t j = 0; j < n; j++) {
+            d_row[ids[j]] = dist[i * n + j];
+            n_row[ids[j]] = next[i * n + j];
         }
     }
     return res;

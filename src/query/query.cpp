@@ -132,8 +132,41 @@ std::vector<NodeId> find_path(const Graph& g, NodeId src, NodeId dst) {
 }
 
 size_t count_paths(const Graph& g, NodeId src, NodeId dst, size_t max_depth) {
-    auto paths = all_paths(g, src, dst, max_depth);
-    return paths.size();
+    if (!g.has_node(src) || !g.has_node(dst)) return 0;
+    if (src == dst) return 1;
+
+    size_t count = 0;
+    struct Frame {
+        NodeId node;
+        size_t edge_idx;
+    };
+
+    std::stack<Frame> stk;
+    std::unordered_set<NodeId> on_path;
+    stk.push({src, 0});
+    on_path.insert(src);
+
+    while (!stk.empty()) {
+        auto& frame = stk.top();
+        auto& edges = g.out_edges(frame.node);
+
+        if (frame.edge_idx < edges.size() && stk.size() <= max_depth) {
+            NodeId next = edges[frame.edge_idx].dst;
+            frame.edge_idx++;
+
+            if (next == dst) {
+                count++;
+                if (count >= 1000) break;
+            } else if (!on_path.count(next)) {
+                on_path.insert(next);
+                stk.push({next, 0});
+            }
+        } else {
+            on_path.erase(frame.node);
+            stk.pop();
+        }
+    }
+    return count;
 }
 
 std::vector<NodeId> common_neighbors(const Graph& g, NodeId a, NodeId b) {
@@ -219,8 +252,24 @@ size_t graph_diameter_approx(const Graph& g, size_t samples) {
     size_t max_dist = 0;
     size_t step = std::max((size_t)1, ids.size() / samples);
     for (size_t i = 0; i < ids.size(); i += step) {
-        auto nhood = k_hop_neighbors(g, ids[i], ids.size());
-        max_dist = std::max(max_dist, nhood.size());
+        // BFS to find actual max distance from this node
+        std::unordered_map<NodeId, size_t> dist;
+        std::queue<NodeId> q;
+        q.push(ids[i]);
+        dist[ids[i]] = 0;
+        while (!q.empty()) {
+            NodeId cur = q.front();
+            q.pop();
+            for (auto& e : g.out_edges(cur)) {
+                if (!dist.count(e.dst)) {
+                    dist[e.dst] = dist[cur] + 1;
+                    q.push(e.dst);
+                }
+            }
+        }
+        for (auto& [_, d] : dist) {
+            max_dist = std::max(max_dist, d);
+        }
     }
     return max_dist;
 }
