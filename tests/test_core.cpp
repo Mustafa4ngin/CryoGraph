@@ -351,3 +351,132 @@ CRYO_TEST(Core, EmptyGraphOperations) {
     auto edges = g.all_edges();
     assert_true(edges.empty());
 }
+
+// ── Reverse adjacency + node_ids cache tests ───────────────────────────────
+
+CRYO_TEST(Core, InEdgesDirected) {
+    Graph g(GraphType::Directed);
+    NodeId a = g.add_node(), b = g.add_node(), c = g.add_node();
+    g.add_edge(a, c, 1.0);
+    g.add_edge(b, c, 2.0);
+    auto& in = g.in_edges(c);
+    assert_eq(in.size(), (size_t)2);
+    assert_eq(g.in_degree(c), (size_t)2);
+    assert_eq(g.in_degree(a), (size_t)0);
+}
+
+CRYO_TEST(Core, InEdgesUndirected) {
+    Graph g(GraphType::Undirected);
+    NodeId a = g.add_node(), b = g.add_node(), c = g.add_node();
+    g.add_edge(a, b);
+    g.add_edge(b, c);
+    assert_eq(g.in_degree(b), (size_t)2);
+    assert_eq(g.in_degree(a), (size_t)1);
+}
+
+CRYO_TEST(Core, PredecessorsDirected) {
+    Graph g(GraphType::Directed);
+    NodeId a = g.add_node(), b = g.add_node(), c = g.add_node();
+    g.add_edge(a, c);
+    g.add_edge(b, c);
+    auto preds = g.predecessors(c);
+    assert_eq(preds.size(), (size_t)2);
+}
+
+CRYO_TEST(Core, DegreeDirected) {
+    Graph g(GraphType::Directed);
+    NodeId a = g.add_node(), b = g.add_node(), c = g.add_node();
+    g.add_edge(a, b);
+    g.add_edge(c, b);
+    assert_eq(g.degree(b), (size_t)2);
+    assert_eq(g.out_degree(b), (size_t)0);
+    assert_eq(g.in_degree(b), (size_t)2);
+}
+
+CRYO_TEST(Core, RemoveNodeRadj) {
+    Graph g(GraphType::Directed);
+    NodeId a = g.add_node(), b = g.add_node(), c = g.add_node();
+    g.add_edge(a, b);
+    g.add_edge(b, c);
+    g.add_edge(a, c);
+    g.remove_node(b);
+    assert_eq(g.node_count(), (size_t)2);
+    assert_true(g.has_edge(a, c));
+    assert_false(g.has_node(b));
+    assert_eq(g.in_degree(c), (size_t)1);
+}
+
+CRYO_TEST(Core, RemoveEdgeRadj) {
+    Graph g(GraphType::Directed);
+    NodeId a = g.add_node(), b = g.add_node();
+    EdgeId eid = g.add_edge(a, b);
+    assert_eq(g.in_degree(b), (size_t)1);
+    g.remove_edge(eid);
+    assert_eq(g.in_degree(b), (size_t)0);
+}
+
+CRYO_TEST(Core, RemoveEdgeBetweenRadj) {
+    Graph g(GraphType::Undirected);
+    NodeId a = g.add_node(), b = g.add_node(), c = g.add_node();
+    g.add_edge(a, b);
+    g.add_edge(b, c);
+    assert_eq(g.in_degree(b), (size_t)2);
+    g.remove_edge_between(a, b);
+    assert_eq(g.in_degree(b), (size_t)1);
+    assert_eq(g.in_degree(a), (size_t)0);
+}
+
+CRYO_TEST(Core, NodeIdsCacheConsistency) {
+    Graph g(GraphType::Directed);
+    g.add_node_with_id(10);
+    g.add_node_with_id(5);
+    auto ids1 = g.node_ids();
+    assert_eq(ids1[0], (NodeId)5);
+    assert_eq(ids1[1], (NodeId)10);
+    g.add_node_with_id(1);
+    auto ids2 = g.node_ids();
+    assert_eq(ids2.size(), (size_t)3);
+    assert_eq(ids2[0], (NodeId)1);
+    g.remove_node(5);
+    auto ids3 = g.node_ids();
+    assert_eq(ids3.size(), (size_t)2);
+}
+
+CRYO_TEST(Core, CopyPreservesRadj) {
+    Graph g(GraphType::Directed);
+    NodeId a = g.add_node(), b = g.add_node();
+    g.add_edge(a, b);
+    Graph g2(g);
+    assert_eq(g2.in_degree(b), (size_t)1);
+    auto& in = g2.in_edges(b);
+    assert_eq(in.size(), (size_t)1);
+    assert_eq(in[0].src, a);
+}
+
+CRYO_TEST(Core, MovePreservesRadj) {
+    Graph g(GraphType::Directed);
+    NodeId a = g.add_node(), b = g.add_node();
+    g.add_edge(a, b);
+    Graph g2(std::move(g));
+    assert_eq(g2.in_degree(b), (size_t)1);
+}
+
+CRYO_TEST(Core, TransposeRadj) {
+    Graph g(GraphType::Directed);
+    NodeId a = g.add_node(), b = g.add_node();
+    g.add_edge(a, b);
+    Graph t = g.transpose();
+    assert_eq(t.in_degree(a), (size_t)1);
+    assert_eq(t.in_degree(b), (size_t)0);
+}
+
+CRYO_TEST(Core, RemoveNodeUndirectedRadj) {
+    Graph g(GraphType::Undirected);
+    NodeId a = g.add_node(), b = g.add_node(), c = g.add_node();
+    g.add_edge(a, b);
+    g.add_edge(b, c);
+    g.remove_node(b);
+    assert_eq(g.node_count(), (size_t)2);
+    assert_eq(g.in_degree(a), (size_t)0);
+    assert_eq(g.in_degree(c), (size_t)0);
+}

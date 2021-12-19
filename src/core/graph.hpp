@@ -33,7 +33,7 @@ public:
     const Edge* get_edge(NodeId src, NodeId dst) const;
 
     const std::vector<Edge>& out_edges(NodeId id) const;
-    std::vector<Edge> in_edges(NodeId id) const;
+    const std::vector<Edge>& in_edges(NodeId id) const;
     std::vector<NodeId> neighbors(NodeId id) const;
     std::vector<NodeId> predecessors(NodeId id) const;
 
@@ -69,10 +69,16 @@ private:
     GraphType type_;
     std::unordered_map<NodeId, NodeData> nodes_;
     std::unordered_map<NodeId, std::vector<Edge>> adj_;
+    std::unordered_map<NodeId, std::vector<Edge>> radj_;
     std::unordered_map<EdgeId, std::pair<NodeId, NodeId>> edge_index_;
     NodeId next_node_id_ = 0;
     EdgeId next_edge_id_ = 0;
     size_t edge_count_ = 0;
+
+    mutable std::vector<NodeId> cached_ids_;
+    mutable bool ids_dirty_ = true;
+    void invalidate_ids() const { ids_dirty_ = true; }
+    void rebuild_ids() const;
 
     static const std::vector<Edge> empty_edges_;
 };

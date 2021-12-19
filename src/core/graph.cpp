@@ -10,6 +10,7 @@ Graph::Graph(GraphType type) : type_(type) {}
 
 Graph::Graph(const Graph& other)
     : type_(other.type_), nodes_(other.nodes_), adj_(other.adj_),
+      radj_(other.radj_),
       edge_index_(other.edge_index_), next_node_id_(other.next_node_id_),
       next_edge_id_(other.next_edge_id_), edge_count_(other.edge_count_) {}
 
@@ -18,17 +19,20 @@ Graph& Graph::operator=(const Graph& other) {
         type_ = other.type_;
         nodes_ = other.nodes_;
         adj_ = other.adj_;
+        radj_ = other.radj_;
         edge_index_ = other.edge_index_;
         next_node_id_ = other.next_node_id_;
         next_edge_id_ = other.next_edge_id_;
         edge_count_ = other.edge_count_;
+        ids_dirty_ = true;
     }
     return *this;
 }
 
 Graph::Graph(Graph&& other) noexcept
     : type_(other.type_), nodes_(std::move(other.nodes_)),
-      adj_(std::move(other.adj_)), edge_index_(std::move(other.edge_index_)),
+      adj_(std::move(other.adj_)), radj_(std::move(other.radj_)),
+      edge_index_(std::move(other.edge_index_)),
       next_node_id_(other.next_node_id_), next_edge_id_(other.next_edge_id_),
       edge_count_(other.edge_count_) {
     other.edge_count_ = 0;
@@ -39,11 +43,13 @@ Graph& Graph::operator=(Graph&& other) noexcept {
         type_ = other.type_;
         nodes_ = std::move(other.nodes_);
         adj_ = std::move(other.adj_);
+        radj_ = std::move(other.radj_);
         edge_index_ = std::move(other.edge_index_);
         next_node_id_ = other.next_node_id_;
         next_edge_id_ = other.next_edge_id_;
         edge_count_ = other.edge_count_;
         other.edge_count_ = 0;
+        ids_dirty_ = true;
     }
     return *this;
 }
@@ -52,6 +58,8 @@ NodeId Graph::add_node() {
     NodeId id = next_node_id_++;
     nodes_.emplace(id, NodeData(id));
     adj_[id];
+    radj_[id];
+    invalidate_ids();
     return id;
 }
 
@@ -61,33 +69,46 @@ NodeId Graph::add_node_with_id(NodeId id) {
     }
     nodes_.emplace(id, NodeData(id));
     adj_[id];
+    radj_[id];
     if (id >= next_node_id_) next_node_id_ = id + 1;
+    invalidate_ids();
     return id;
 }
 
 void Graph::remove_node(NodeId id) {
     if (!nodes_.count(id)) return;
 
-    auto& out = adj_[id];
-    for (auto& e : out) {
+    // Remove outgoing edges and clean their reverse entries
+    for (auto& e : adj_[id]) {
         edge_index_.erase(e.id);
         edge_count_--;
+        auto rit = radj_.find(e.dst);
+        if (rit != radj_.end()) {
+            auto& rv = rit->second;
+            rv.erase(std::remove_if(rv.begin(), rv.end(),
+                [&e](const Edge& re) { return re.id == e.id; }), rv.end());
+        }
     }
     adj_.erase(id);
 
-    for (auto& [nid, edges] : adj_) {
-        size_t before = edges.size();
-        edges.erase(
-            std::remove_if(edges.begin(), edges.end(),
-                [id, this](const Edge& e) {
-                    if (e.dst == id) { edge_index_.erase(e.id); return true; }
-                    return false;
-                }),
-            edges.end());
-        edge_count_ -= (before - edges.size());
+    // Remove incoming edges using radj_ and clean their forward entries
+    auto rit = radj_.find(id);
+    if (rit != radj_.end()) {
+        for (auto& e : rit->second) {
+            edge_index_.erase(e.id);
+            edge_count_--;
+            auto ait = adj_.find(e.src);
+            if (ait != adj_.end()) {
+                auto& av = ait->second;
+                av.erase(std::remove_if(av.begin(), av.end(),
+                    [&e](const Edge& ae) { return ae.id == e.id; }), av.end());
+            }
+        }
     }
+    radj_.erase(id);
 
     nodes_.erase(id);
+    invalidate_ids();
 }
 
 bool Graph::has_node(NodeId id) const {
@@ -103,6 +124,7 @@ EdgeId Graph::add_edge(NodeId src, NodeId dst, double weight) {
     EdgeId eid = next_edge_id_++;
     Edge e(eid, src, dst, weight);
     adj_[src].push_back(e);
+    radj_[dst].push_back(e);
     edge_index_[eid] = {src, dst};
     edge_count_++;
 
@@ -110,6 +132,7 @@ EdgeId Graph::add_edge(NodeId src, NodeId dst, double weight) {
         EdgeId reid = next_edge_id_++;
         Edge re(reid, dst, src, weight);
         adj_[dst].push_back(re);
+        radj_[src].push_back(re);
         edge_index_[reid] = {dst, src};
         edge_count_++;
     }
@@ -122,11 +145,20 @@ void Graph::remove_edge(EdgeId eid) {
     if (it == edge_index_.end()) return;
 
     NodeId src = it->second.first;
+    NodeId dst = it->second.second;
+
     auto& edges = adj_[src];
     edges.erase(
         std::remove_if(edges.begin(), edges.end(),
             [eid](const Edge& e) { return e.id == eid; }),
         edges.end());
+
+    auto& redges = radj_[dst];
+    redges.erase(
+        std::remove_if(redges.begin(), redges.end(),
+            [eid](const Edge& e) { return e.id == eid; }),
+        redges.end());
+
     edge_index_.erase(it);
     edge_count_--;
 }
@@ -135,26 +167,60 @@ void Graph::remove_edge_between(NodeId src, NodeId dst) {
     auto adj_it = adj_.find(src);
     if (adj_it == adj_.end()) return;
 
+    // Collect edge IDs to remove from radj_
+    std::vector<EdgeId> removed_ids;
     auto& edges = adj_it->second;
     edges.erase(
         std::remove_if(edges.begin(), edges.end(),
-            [dst, this](const Edge& e) {
-                if (e.dst == dst) { edge_index_.erase(e.id); edge_count_--; return true; }
+            [dst, this, &removed_ids](const Edge& e) {
+                if (e.dst == dst) {
+                    removed_ids.push_back(e.id);
+                    edge_index_.erase(e.id);
+                    edge_count_--;
+                    return true;
+                }
                 return false;
             }),
         edges.end());
 
+    // Clean radj_[dst]
+    auto& rev_dst = radj_[dst];
+    rev_dst.erase(
+        std::remove_if(rev_dst.begin(), rev_dst.end(),
+            [&removed_ids](const Edge& e) {
+                for (auto eid : removed_ids) { if (e.id == eid) return true; }
+                return false;
+            }),
+        rev_dst.end());
+
     if (!is_directed()) {
         auto radj_it = adj_.find(dst);
         if (radj_it == adj_.end()) return;
+
+        std::vector<EdgeId> rev_removed_ids;
         auto& redges = radj_it->second;
         redges.erase(
             std::remove_if(redges.begin(), redges.end(),
-                [src, this](const Edge& e) {
-                    if (e.dst == src) { edge_index_.erase(e.id); edge_count_--; return true; }
+                [src, this, &rev_removed_ids](const Edge& e) {
+                    if (e.dst == src) {
+                        rev_removed_ids.push_back(e.id);
+                        edge_index_.erase(e.id);
+                        edge_count_--;
+                        return true;
+                    }
                     return false;
                 }),
             redges.end());
+
+        // Clean radj_[src]
+        auto& rev_src = radj_[src];
+        rev_src.erase(
+            std::remove_if(rev_src.begin(), rev_src.end(),
+                [&rev_removed_ids](const Edge& e) {
+                    for (auto eid : rev_removed_ids) { if (e.id == eid) return true; }
+                    return false;
+                }),
+            rev_src.end());
     }
 }
 
@@ -182,14 +248,10 @@ const std::vector<Edge>& Graph::out_edges(NodeId id) const {
     return it->second;
 }
 
-std::vector<Edge> Graph::in_edges(NodeId id) const {
-    std::vector<Edge> result;
-    for (auto& [nid, edges] : adj_) {
-        for (auto& e : edges) {
-            if (e.dst == id) result.push_back(e);
-        }
-    }
-    return result;
+const std::vector<Edge>& Graph::in_edges(NodeId id) const {
+    auto it = radj_.find(id);
+    if (it == radj_.end()) return empty_edges_;
+    return it->second;
 }
 
 std::vector<NodeId> Graph::neighbors(NodeId id) const {
@@ -206,11 +268,9 @@ std::vector<NodeId> Graph::neighbors(NodeId id) const {
 std::vector<NodeId> Graph::predecessors(NodeId id) const {
     std::vector<NodeId> result;
     std::unordered_set<NodeId> seen;
-    for (auto& [nid, edges] : adj_) {
-        for (auto& e : edges) {
-            if (e.dst == id && seen.insert(nid).second) {
-                result.push_back(nid);
-            }
+    for (auto& e : in_edges(id)) {
+        if (seen.insert(e.src).second) {
+            result.push_back(e.src);
         }
     }
     return result;
@@ -223,13 +283,9 @@ size_t Graph::out_degree(NodeId id) const {
 }
 
 size_t Graph::in_degree(NodeId id) const {
-    size_t count = 0;
-    for (auto& [nid, edges] : adj_) {
-        for (auto& e : edges) {
-            if (e.dst == id) count++;
-        }
-    }
-    return count;
+    auto it = radj_.find(id);
+    if (it == radj_.end()) return 0;
+    return it->second.size();
 }
 
 size_t Graph::degree(NodeId id) const {
@@ -257,20 +313,32 @@ void Graph::set_edge_property(EdgeId eid, const std::string& key, PropertyValue 
     if (it == edge_index_.end())
         throw std::runtime_error("Edge does not exist: " + std::to_string(eid));
     NodeId src = it->second.first;
+    NodeId dst = it->second.second;
     for (auto& e : adj_[src]) {
         if (e.id == eid) {
+            e.props[key] = val;
+            break;
+        }
+    }
+    for (auto& e : radj_[dst]) {
+        if (e.id == eid) {
             e.props[key] = std::move(val);
-            return;
+            break;
         }
     }
 }
 
+void Graph::rebuild_ids() const {
+    cached_ids_.clear();
+    cached_ids_.reserve(nodes_.size());
+    for (auto& [id, _] : nodes_) cached_ids_.push_back(id);
+    std::sort(cached_ids_.begin(), cached_ids_.end());
+    ids_dirty_ = false;
+}
+
 std::vector<NodeId> Graph::node_ids() const {
-    std::vector<NodeId> ids;
-    ids.reserve(nodes_.size());
-    for (auto& [id, _] : nodes_) ids.push_back(id);
-    std::sort(ids.begin(), ids.end());
-    return ids;
+    if (ids_dirty_) rebuild_ids();
+    return cached_ids_;
 }
 
 std::vector<Edge> Graph::all_edges() const {
@@ -322,8 +390,10 @@ Graph Graph::subgraph(const std::unordered_set<NodeId>& node_set) const {
 void Graph::clear() {
     nodes_.clear();
     adj_.clear();
+    radj_.clear();
     edge_index_.clear();
     edge_count_ = 0;
+    invalidate_ids();
 }
 
 void Graph::for_each_node(std::function<void(NodeId)> fn) const {
@@ -355,13 +425,9 @@ std::vector<NodeId> Graph::leaf_nodes() const {
 }
 
 std::vector<NodeId> Graph::root_nodes() const {
-    std::unordered_set<NodeId> has_incoming;
-    for (auto& [nid, edges] : adj_) {
-        for (auto& e : edges) has_incoming.insert(e.dst);
-    }
     std::vector<NodeId> roots;
     for (auto& [nid, _] : nodes_) {
-        if (!has_incoming.count(nid)) roots.push_back(nid);
+        if (in_degree(nid) == 0) roots.push_back(nid);
     }
     std::sort(roots.begin(), roots.end());
     return roots;
