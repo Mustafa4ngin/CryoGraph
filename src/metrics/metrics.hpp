@@ -11,6 +11,16 @@ double local_clustering_coefficient(const Graph& g, NodeId nid);
 double global_clustering_coefficient(const Graph& g);
 double average_clustering_coefficient(const Graph& g);
 
+struct EccentricityResult {
+    std::unordered_map<NodeId, size_t> eccentricity;
+    size_t diameter;
+    size_t radius;
+    std::vector<NodeId> center;
+    std::vector<NodeId> periphery;
+};
+
+EccentricityResult compute_eccentricities(const Graph& g);
+
 size_t graph_diameter(const Graph& g);
 size_t graph_radius(const Graph& g);
 std::vector<NodeId> graph_center(const Graph& g);

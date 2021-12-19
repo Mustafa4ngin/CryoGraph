@@ -230,3 +230,57 @@ CRYO_TEST(Integration, EndToEndPipeline) {
     auto g2 = GraphSerializer::read_binary(ss);
     assert_eq(g2.node_count(), (size_t)15);
 }
+
+// ── Eccentricity unification + density + clustering optimization tests ─────
+
+CRYO_TEST(Metrics, ComputeEccentricities) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 5; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3); g.add_edge(3, 4);
+    auto ecc = compute_eccentricities(g);
+    assert_eq(ecc.diameter, (size_t)4);
+    assert_eq(ecc.radius, (size_t)2);
+    assert_eq(ecc.eccentricity[2], (size_t)2);
+    assert_true(ecc.center.size() >= 1);
+    assert_true(ecc.periphery.size() >= 1);
+}
+
+CRYO_TEST(Metrics, EccentricityComplete) {
+    GraphGenerator gen(42);
+    auto g = gen.complete(5);
+    auto ecc = compute_eccentricities(g);
+    assert_eq(ecc.diameter, (size_t)1);
+    assert_eq(ecc.radius, (size_t)1);
+}
+
+CRYO_TEST(Metrics, DensityNoDoubleCount) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3);
+    double d = graph_density(g);
+    assert_near(d, 3.0 / 6.0, 1e-6);
+}
+
+CRYO_TEST(Metrics, DensityDirected) {
+    Graph g(GraphType::Directed);
+    for (int i = 0; i < 3; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 0);
+    double d = graph_density(g);
+    assert_near(d, 3.0 / 6.0, 1e-6);
+}
+
+CRYO_TEST(Metrics, AvgClusteringOptimized) {
+    GraphGenerator gen(42);
+    auto g = gen.complete(5);
+    double cc = average_clustering_coefficient(g);
+    assert_near(cc, 1.0, 1e-6);
+}
+
+CRYO_TEST(Metrics, SummarizeSingleEccComputation) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 5; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3); g.add_edge(3, 4);
+    auto s = summarize(g);
+    assert_eq(s.diameter, (size_t)4);
+    assert_eq(s.radius, (size_t)2);
+}
