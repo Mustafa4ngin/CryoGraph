@@ -63,6 +63,7 @@ public:
     bool is_tree() const;
     size_t max_degree() const;
     size_t min_degree() const;
+    Graph complement() const;
 
 private:
     GraphType type_;

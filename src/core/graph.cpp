@@ -393,4 +393,21 @@ size_t Graph::min_degree() const {
     return min_d;
 }
 
+Graph Graph::complement() const {
+    Graph g(type_);
+    for (auto& [id, data] : nodes_) {
+        g.add_node_with_id(id);
+    }
+    auto ids = node_ids();
+    for (size_t i = 0; i < ids.size(); i++) {
+        size_t start = is_directed() ? 0 : i + 1;
+        for (size_t j = start; j < ids.size(); j++) {
+            if (ids[i] != ids[j] && !has_edge(ids[i], ids[j])) {
+                g.add_edge(ids[i], ids[j]);
+            }
+        }
+    }
+    return g;
+}
+
 } // namespace cryo
