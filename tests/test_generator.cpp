@@ -185,3 +185,22 @@ CRYO_TEST(GenWeighted, Directed) {
     auto g = gen.random_weighted(8, 0.3, 0.1, 5.0, GraphType::Directed);
     assert_true(g.is_directed());
 }
+
+// ── Dense gnm optimization tests ──────────────────────────────────────────
+
+CRYO_TEST(GenGNM, DenseUndirected) {
+    GraphGenerator gen(42);
+    size_t n = 10;
+    size_t max_e = n * (n - 1) / 2;
+    auto g = gen.erdos_renyi_gnm(n, max_e - 2, GraphType::Undirected);
+    assert_eq(g.node_count(), n);
+    assert_ge(g.unique_edge_count(), max_e - 3);
+}
+
+CRYO_TEST(GenGNM, DenseDirected) {
+    GraphGenerator gen(42);
+    size_t n = 8;
+    size_t max_e = n * (n - 1);
+    auto g = gen.erdos_renyi_gnm(n, max_e, GraphType::Directed);
+    assert_eq(g.node_count(), n);
+}

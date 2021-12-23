@@ -47,6 +47,7 @@ public:
 
     std::vector<NodeId> node_ids() const;
     std::vector<Edge> all_edges() const;
+    size_t unique_edge_count() const;
 
     Graph transpose() const;
     Graph subgraph(const std::unordered_set<NodeId>& node_set) const;

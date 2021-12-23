@@ -201,3 +201,21 @@ CRYO_TEST(Condensation, DAGUnchanged) {
     assert_eq(cond.node_count(), (size_t)3);
     assert_eq(cond.edge_count(), (size_t)2);
 }
+
+// ── Dead code removal + directed CC with fast in_edges tests ───────────────
+
+CRYO_TEST(ConnComp, DirectedWeakConnFast) {
+    Graph g(GraphType::Directed);
+    for (int i = 0; i < 5; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(2, 1); g.add_edge(3, 4);
+    auto cc = connected_components(g);
+    assert_eq(cc.count(), (size_t)2);
+}
+
+CRYO_TEST(ConnComp, DirectedChainWeak) {
+    Graph g(GraphType::Directed);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3);
+    auto cc = connected_components(g);
+    assert_eq(cc.count(), (size_t)1);
+}

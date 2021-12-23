@@ -131,45 +131,46 @@ MSTResult boruvka(const Graph& g) {
     for (size_t i = 0; i < ids.size(); i++) id_map[ids[i]] = i;
 
     UnionFind uf(ids.size());
-    std::unordered_set<EdgeId> used;
+
+    // Build edge list once instead of rebuilding every iteration
+    std::vector<Edge> all_edges;
+    {
+        std::unordered_set<EdgeId> seen;
+        for (auto nid : ids) {
+            for (auto& e : g.out_edges(nid)) {
+                if (seen.insert(e.id).second) {
+                    if (!g.is_directed() && e.src > e.dst) continue;
+                    all_edges.push_back(e);
+                }
+            }
+        }
+    }
 
     bool progress = true;
     while (progress && uf.component_count() > 1) {
         progress = false;
 
         std::vector<int> cheapest(ids.size(), -1);
-        std::vector<Edge> edge_list;
-        std::unordered_set<EdgeId> seen;
 
-        for (auto nid : ids) {
-            for (auto& e : g.out_edges(nid)) {
-                if (seen.insert(e.id).second && !used.count(e.id)) {
-                    if (!g.is_directed() && e.src > e.dst) continue;
-                    edge_list.push_back(e);
-                }
-            }
-        }
-
-        for (size_t i = 0; i < edge_list.size(); i++) {
-            auto& e = edge_list[i];
+        for (size_t i = 0; i < all_edges.size(); i++) {
+            auto& e = all_edges[i];
             size_t cu = uf.find(id_map[e.src]);
             size_t cv = uf.find(id_map[e.dst]);
             if (cu == cv) continue;
 
-            if (cheapest[cu] == -1 || edge_list[cheapest[cu]].weight > e.weight)
+            if (cheapest[cu] == -1 || all_edges[cheapest[cu]].weight > e.weight)
                 cheapest[cu] = static_cast<int>(i);
-            if (cheapest[cv] == -1 || edge_list[cheapest[cv]].weight > e.weight)
+            if (cheapest[cv] == -1 || all_edges[cheapest[cv]].weight > e.weight)
                 cheapest[cv] = static_cast<int>(i);
         }
 
         for (size_t i = 0; i < ids.size(); i++) {
             if (cheapest[i] == -1) continue;
-            auto& e = edge_list[cheapest[i]];
+            auto& e = all_edges[cheapest[i]];
             size_t u = id_map[e.src], v = id_map[e.dst];
             if (uf.unite(u, v)) {
                 result.edges.push_back(e);
                 result.total_weight += e.weight;
-                used.insert(e.id);
                 progress = true;
             }
         }

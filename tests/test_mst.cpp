@@ -149,3 +149,21 @@ CRYO_TEST(MST, AllThreeAgree) {
     assert_near(km.total_weight, pm.total_weight, 1e-6);
     assert_near(km.total_weight, bm.total_weight, 1e-6);
 }
+
+// ── Borůvka optimization tests ─────────────────────────────────────────────
+
+CRYO_TEST(MST, BoruvkaOptLarger) {
+    GraphGenerator gen(99);
+    auto g = gen.random_weighted(30, 0.4, 1.0, 50.0);
+    auto km = kruskal(g);
+    auto bm = boruvka(g);
+    assert_near(km.total_weight, bm.total_weight, 1e-6);
+}
+
+CRYO_TEST(MST, BoruvkaOptSparse) {
+    GraphGenerator gen(123);
+    auto g = gen.random_weighted(20, 0.15, 1.0, 10.0);
+    auto bm = boruvka(g);
+    auto km = kruskal(g);
+    assert_eq(bm.edges.size(), km.edges.size());
+}

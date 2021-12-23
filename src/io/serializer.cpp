@@ -212,9 +212,9 @@ std::string GraphSerializer::to_dot_string(const Graph& g, const std::string& na
 size_t GraphSerializer::binary_size(const Graph& g) {
     size_t header = 4 + 4 + 1 + 8;
     size_t nodes = g.node_count() * 8;
-    size_t edge_count = g.all_edges().size();
-    if (!g.is_directed()) edge_count /= 2;
-    size_t edges = 8 + edge_count * 24;
+    size_t ec = g.edge_count();
+    if (!g.is_directed()) ec /= 2;
+    size_t edges = 8 + ec * 24;
     return header + nodes + edges;
 }
 

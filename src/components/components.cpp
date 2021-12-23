@@ -26,9 +26,7 @@ ComponentResult connected_components(const Graph& g) {
                 if (visited.insert(e.dst).second) q.push(e.dst);
             }
             if (g.is_directed()) {
-                for (auto& [nid, edges] : std::unordered_map<NodeId, std::vector<Edge>>()) {}
-                auto in = g.in_edges(cur);
-                for (auto& e : in) {
+                for (auto& e : g.in_edges(cur)) {
                     if (visited.insert(e.src).second) q.push(e.src);
                 }
             }

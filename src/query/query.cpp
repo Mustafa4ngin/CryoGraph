@@ -186,20 +186,37 @@ MotifResult find_triangles(const Graph& g, size_t max_results) {
     result.triangle_count = 0;
     auto ids = g.node_ids();
 
+    // Pre-compute sorted neighbor lists for binary search intersection
+    std::unordered_map<NodeId, std::vector<NodeId>> sorted_nbrs;
+    for (auto nid : ids) {
+        auto nbrs = g.neighbors(nid);
+        std::sort(nbrs.begin(), nbrs.end());
+        sorted_nbrs[nid] = std::move(nbrs);
+    }
+
     for (size_t i = 0; i < ids.size(); i++) {
         NodeId u = ids[i];
-        auto u_nbrs = g.neighbors(u);
-        std::unordered_set<NodeId> u_set(u_nbrs.begin(), u_nbrs.end());
+        auto& u_nbrs = sorted_nbrs[u];
 
         for (auto v : u_nbrs) {
             if (v <= u) continue;
-            for (auto w : g.neighbors(v)) {
-                if (w <= v) continue;
-                if (u_set.count(w)) {
-                    result.triangle_count++;
-                    if (result.triangles.size() < max_results) {
-                        result.triangles.push_back({u, v, w});
+            auto& v_nbrs = sorted_nbrs[v];
+            // Set intersection using sorted lists
+            size_t ai = 0, bi = 0;
+            while (ai < u_nbrs.size() && bi < v_nbrs.size()) {
+                NodeId a = u_nbrs[ai], b = v_nbrs[bi];
+                if (a == b) {
+                    if (a > v) {
+                        result.triangle_count++;
+                        if (result.triangles.size() < max_results) {
+                            result.triangles.push_back({u, v, a});
+                        }
                     }
+                    ai++; bi++;
+                } else if (a < b) {
+                    ai++;
+                } else {
+                    bi++;
                 }
             }
         }

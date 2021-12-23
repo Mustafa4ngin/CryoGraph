@@ -40,19 +40,36 @@ Graph GraphGenerator::erdos_renyi_gnm(size_t n, size_t m, GraphType type) {
     }
     m = std::min(m, max_edges);
 
-    std::uniform_int_distribution<size_t> dist(0, n - 1);
-    size_t added = 0;
-    size_t attempts = 0;
-    size_t max_attempts = m * 20 + 1000;
-
-    while (added < m && attempts < max_attempts) {
-        size_t u = dist(rng_);
-        size_t v = dist(rng_);
-        if (u != v && !g.has_edge(u, v)) {
-            g.add_edge(u, v);
-            added++;
+    // For dense graphs (m > 50% of max), enumerate all edges and shuffle
+    if (m > max_edges / 2) {
+        std::vector<std::pair<size_t, size_t>> all_possible;
+        all_possible.reserve(max_edges);
+        for (size_t i = 0; i < n; i++) {
+            size_t start = (type == GraphType::Undirected) ? i + 1 : 0;
+            for (size_t j = start; j < n; j++) {
+                if (i != j) all_possible.push_back({i, j});
+            }
         }
-        attempts++;
+        std::shuffle(all_possible.begin(), all_possible.end(), rng_);
+        for (size_t i = 0; i < m; i++) {
+            g.add_edge(all_possible[i].first, all_possible[i].second);
+        }
+    } else {
+        // Sparse: rejection sampling
+        std::uniform_int_distribution<size_t> dist(0, n - 1);
+        size_t added = 0;
+        size_t max_attempts = m * 20 + 1000;
+        size_t attempts = 0;
+
+        while (added < m && attempts < max_attempts) {
+            size_t u = dist(rng_);
+            size_t v = dist(rng_);
+            if (u != v && !g.has_edge(u, v)) {
+                g.add_edge(u, v);
+                added++;
+            }
+            attempts++;
+        }
     }
     return g;
 }

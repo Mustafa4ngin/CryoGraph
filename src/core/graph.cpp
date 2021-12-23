@@ -352,6 +352,11 @@ std::vector<Edge> Graph::all_edges() const {
     return result;
 }
 
+size_t Graph::unique_edge_count() const {
+    if (is_directed()) return edge_count_;
+    return edge_count_ / 2;
+}
+
 Graph Graph::transpose() const {
     Graph g(type_);
     for (auto& [id, data] : nodes_) {
