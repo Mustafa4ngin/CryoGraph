@@ -72,3 +72,37 @@ CRYO_TEST(DegSeq, Degeneracy) {
     g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(0, 2);
     assert_eq(degeneracy(g), (size_t)2);
 }
+
+CRYO_TEST(VertexCover, ApproxValid) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3);
+    auto vc = vertex_cover_approx(g);
+    assert_true(is_vertex_cover(g, vc));
+    assert_le(vc.size(), (size_t)4);
+}
+
+CRYO_TEST(IndependentSet, GreedyValid) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(2, 3);
+    auto is = independent_set_greedy(g);
+    assert_true(is_independent_set(g, is));
+    assert_ge(is.size(), (size_t)2);
+}
+
+CRYO_TEST(DominatingSet, GreedyValid) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 5; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(0, 2); g.add_edge(0, 3); g.add_edge(0, 4);
+    auto ds = dominating_set_greedy(g);
+    assert_true(is_dominating_set(g, ds));
+    assert_le(ds.size(), (size_t)2);
+}
+
+CRYO_TEST(VertexCover, Complete) {
+    GraphGenerator gen(42);
+    auto g = gen.complete(5);
+    auto vc = vertex_cover_approx(g);
+    assert_true(is_vertex_cover(g, vc));
+}

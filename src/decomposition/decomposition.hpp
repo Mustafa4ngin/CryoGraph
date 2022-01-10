@@ -30,4 +30,12 @@ size_t degeneracy(const Graph& g);
 
 std::vector<NodeId> k_shell(const Graph& g, size_t k);
 
+// Vertex cover, independent set, dominating set
+std::vector<NodeId> vertex_cover_approx(const Graph& g);
+std::vector<NodeId> independent_set_greedy(const Graph& g);
+std::vector<NodeId> dominating_set_greedy(const Graph& g);
+bool is_vertex_cover(const Graph& g, const std::vector<NodeId>& cover);
+bool is_independent_set(const Graph& g, const std::vector<NodeId>& iset);
+bool is_dominating_set(const Graph& g, const std::vector<NodeId>& dset);
+
 } // namespace cryo
