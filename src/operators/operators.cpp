@@ -146,4 +146,84 @@ bool is_subgraph(const Graph& sub, const Graph& super) {
     return all_edges;
 }
 
+Graph graph_power(const Graph& g, size_t k) {
+    Graph result(g.type());
+    auto ids = g.node_ids();
+    for (auto nid : ids) result.add_node_with_id(nid);
+
+    for (auto src : ids) {
+        std::unordered_map<NodeId, size_t> dist;
+        std::queue<NodeId> q;
+        dist[src] = 0;
+        q.push(src);
+        while (!q.empty()) {
+            NodeId cur = q.front(); q.pop();
+            if (dist[cur] >= k) continue;
+            for (auto& e : g.out_edges(cur)) {
+                if (!dist.count(e.dst)) {
+                    dist[e.dst] = dist[cur] + 1;
+                    q.push(e.dst);
+                }
+            }
+        }
+        for (auto& [dst, d] : dist) {
+            if (dst != src && d <= k) {
+                if (!g.is_directed() && src > dst) continue;
+                if (!result.has_edge(src, dst)) result.add_edge(src, dst);
+            }
+        }
+    }
+    return result;
+}
+
+Graph graph_square(const Graph& g) {
+    return graph_power(g, 2);
+}
+
+size_t graph_hash(const Graph& g) {
+    auto ids = g.node_ids();
+    std::vector<size_t> node_hashes;
+    for (auto nid : ids) {
+        size_t h = std::hash<NodeId>{}(nid);
+        auto nbrs = g.neighbors(nid);
+        std::sort(nbrs.begin(), nbrs.end());
+        for (auto n : nbrs) h ^= std::hash<NodeId>{}(n) + 0x9e3779b9 + (h << 6) + (h >> 2);
+        node_hashes.push_back(h);
+    }
+    std::sort(node_hashes.begin(), node_hashes.end());
+    size_t result = 0;
+    for (auto h : node_hashes) result ^= h + 0x9e3779b9 + (result << 6) + (result >> 2);
+    return result;
+}
+
+bool GraphDiff::identical() const {
+    return added_nodes.empty() && removed_nodes.empty() &&
+           added_edges.empty() && removed_edges.empty();
+}
+
+GraphDiff graph_diff(const Graph& a, const Graph& b) {
+    GraphDiff d;
+    auto ids_a = a.node_ids(), ids_b = b.node_ids();
+    std::unordered_set<NodeId> sa(ids_a.begin(), ids_a.end());
+    std::unordered_set<NodeId> sb(ids_b.begin(), ids_b.end());
+
+    for (auto nid : ids_b) { if (!sa.count(nid)) d.added_nodes.push_back(nid); }
+    for (auto nid : ids_a) { if (!sb.count(nid)) d.removed_nodes.push_back(nid); }
+
+    std::set<std::pair<NodeId, NodeId>> ea, eb;
+    a.for_each_edge([&](const Edge& e) {
+        if (!a.is_directed() && e.src > e.dst) return;
+        ea.insert({e.src, e.dst});
+    });
+    b.for_each_edge([&](const Edge& e) {
+        if (!b.is_directed() && e.src > e.dst) return;
+        eb.insert({e.src, e.dst});
+    });
+
+    for (auto& e : eb) { if (!ea.count(e)) d.added_edges.push_back(e); }
+    for (auto& e : ea) { if (!eb.count(e)) d.removed_edges.push_back(e); }
+
+    return d;
+}
+
 } // namespace cryo
