@@ -1,5 +1,6 @@
 #include "operators/operators.hpp"
 #include <algorithm>
+#include <queue>
 #include <unordered_set>
 
 namespace cryo {
