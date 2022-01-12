@@ -46,4 +46,19 @@ GraphSummary summarize(const Graph& g);
 
 double average_path_length(const Graph& g);
 
+struct MatrixResult {
+    std::vector<std::vector<double>> data;
+    std::vector<NodeId> node_order;
+    size_t rows() const { return data.size(); }
+    size_t cols() const { return data.empty() ? 0 : data[0].size(); }
+    double at(size_t i, size_t j) const { return data[i][j]; }
+};
+
+MatrixResult adjacency_matrix(const Graph& g);
+MatrixResult laplacian_matrix(const Graph& g);
+MatrixResult distance_matrix(const Graph& g);
+
+double spectral_radius_approx(const Graph& g, size_t max_iter = 100);
+double algebraic_connectivity_approx(const Graph& g);
+
 } // namespace cryo

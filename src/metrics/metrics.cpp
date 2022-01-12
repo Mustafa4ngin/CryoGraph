@@ -273,4 +273,129 @@ std::string GraphSummary::to_string() const {
     return oss.str();
 }
 
+MatrixResult adjacency_matrix(const Graph& g) {
+    MatrixResult res;
+    res.node_order = g.node_ids();
+    size_t n = res.node_order.size();
+    res.data.assign(n, std::vector<double>(n, 0.0));
+
+    std::unordered_map<NodeId, size_t> idx;
+    for (size_t i = 0; i < n; i++) idx[res.node_order[i]] = i;
+
+    g.for_each_edge([&](const Edge& e) {
+        res.data[idx[e.src]][idx[e.dst]] = e.weight;
+    });
+    return res;
+}
+
+MatrixResult laplacian_matrix(const Graph& g) {
+    MatrixResult res;
+    res.node_order = g.node_ids();
+    size_t n = res.node_order.size();
+    res.data.assign(n, std::vector<double>(n, 0.0));
+
+    std::unordered_map<NodeId, size_t> idx;
+    for (size_t i = 0; i < n; i++) idx[res.node_order[i]] = i;
+
+    for (size_t i = 0; i < n; i++) {
+        res.data[i][i] = static_cast<double>(g.degree(res.node_order[i]));
+    }
+
+    g.for_each_edge([&](const Edge& e) {
+        res.data[idx[e.src]][idx[e.dst]] -= 1.0;
+    });
+    return res;
+}
+
+MatrixResult distance_matrix(const Graph& g) {
+    MatrixResult res;
+    res.node_order = g.node_ids();
+    size_t n = res.node_order.size();
+    res.data.assign(n, std::vector<double>(n, -1.0));
+
+    std::unordered_map<NodeId, size_t> idx;
+    for (size_t i = 0; i < n; i++) idx[res.node_order[i]] = i;
+
+    for (size_t i = 0; i < n; i++) {
+        res.data[i][i] = 0.0;
+        auto dists = bfs_distances(g, res.node_order[i]);
+        for (auto& [nid, d] : dists) {
+            res.data[i][idx[nid]] = static_cast<double>(d);
+        }
+    }
+    return res;
+}
+
+double spectral_radius_approx(const Graph& g, size_t max_iter) {
+    auto ids = g.node_ids();
+    size_t n = ids.size();
+    if (n == 0) return 0.0;
+
+    std::unordered_map<NodeId, size_t> idx;
+    for (size_t i = 0; i < n; i++) idx[ids[i]] = i;
+
+    std::vector<double> x(n, 1.0);
+    double eigenvalue = 0.0;
+
+    for (size_t iter = 0; iter < max_iter; iter++) {
+        std::vector<double> y(n, 0.0);
+        for (size_t i = 0; i < n; i++) {
+            for (auto& e : g.out_edges(ids[i])) {
+                y[idx[e.dst]] += x[i];
+            }
+        }
+        double norm = 0;
+        for (auto v : y) norm += v * v;
+        norm = std::sqrt(norm);
+        if (norm < 1e-15) break;
+        eigenvalue = norm;
+        for (size_t i = 0; i < n; i++) x[i] = y[i] / norm;
+    }
+    return eigenvalue;
+}
+
+double algebraic_connectivity_approx(const Graph& g) {
+    if (g.node_count() <= 1) return 0.0;
+    auto ids = g.node_ids();
+    size_t n = ids.size();
+    std::unordered_map<NodeId, size_t> idx;
+    for (size_t i = 0; i < n; i++) idx[ids[i]] = i;
+
+    std::vector<double> x(n);
+    for (size_t i = 0; i < n; i++) x[i] = static_cast<double>(i) / n;
+
+    for (size_t iter = 0; iter < 200; iter++) {
+        std::vector<double> Lx(n, 0.0);
+        for (size_t i = 0; i < n; i++) {
+            Lx[i] = static_cast<double>(g.degree(ids[i])) * x[i];
+            for (auto& e : g.out_edges(ids[i])) {
+                Lx[i] -= x[idx[e.dst]];
+            }
+        }
+
+        double mean = 0;
+        for (auto v : Lx) mean += v;
+        mean /= n;
+        for (auto& v : Lx) v -= mean;
+
+        double norm = 0;
+        for (auto v : Lx) norm += v * v;
+        norm = std::sqrt(norm);
+        if (norm < 1e-15) return 0.0;
+        for (size_t i = 0; i < n; i++) x[i] = Lx[i] / norm;
+    }
+
+    double numerator = 0, denominator = 0;
+    std::vector<double> Lx(n, 0.0);
+    for (size_t i = 0; i < n; i++) {
+        Lx[i] = static_cast<double>(g.degree(ids[i])) * x[i];
+        for (auto& e : g.out_edges(ids[i])) Lx[i] -= x[idx[e.dst]];
+    }
+    for (size_t i = 0; i < n; i++) {
+        numerator += x[i] * Lx[i];
+        denominator += x[i] * x[i];
+    }
+    return denominator > 1e-15 ? numerator / denominator : 0.0;
+}
+
 } // namespace cryo

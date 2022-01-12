@@ -276,6 +276,42 @@ CRYO_TEST(Metrics, AvgClusteringOptimized) {
     assert_near(cc, 1.0, 1e-6);
 }
 
+CRYO_TEST(Metrics, AdjacencyMatrix) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 3; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2);
+    auto m = adjacency_matrix(g);
+    assert_eq(m.rows(), (size_t)3);
+    assert_near(m.at(0, 1), 1.0);
+    assert_near(m.at(1, 0), 1.0);
+    assert_near(m.at(0, 2), 0.0);
+}
+
+CRYO_TEST(Metrics, LaplacianMatrix) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 3; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2);
+    auto L = laplacian_matrix(g);
+    assert_near(L.at(1, 1), 2.0);
+    assert_near(L.at(0, 1), -1.0);
+}
+
+CRYO_TEST(Metrics, DistanceMatrix) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3);
+    auto D = distance_matrix(g);
+    assert_near(D.at(0, 3), 3.0);
+    assert_near(D.at(0, 0), 0.0);
+}
+
+CRYO_TEST(Metrics, SpectralRadius) {
+    GraphGenerator gen(42);
+    auto g = gen.complete(4);
+    double sr = spectral_radius_approx(g);
+    assert_gt(sr, 2.5);
+}
+
 CRYO_TEST(Metrics, SummarizeSingleEccComputation) {
     Graph g(GraphType::Undirected);
     for (int i = 0; i < 5; i++) g.add_node_with_id(i);
