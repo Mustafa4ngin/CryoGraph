@@ -204,3 +204,38 @@ CRYO_TEST(GenGNM, DenseDirected) {
     auto g = gen.erdos_renyi_gnm(n, max_e, GraphType::Directed);
     assert_eq(g.node_count(), n);
 }
+
+CRYO_TEST(GenWheel, Basic) {
+    GraphGenerator gen(42);
+    auto g = gen.wheel(6);
+    assert_eq(g.node_count(), (size_t)6);
+    assert_eq(g.out_degree(0), (size_t)5);
+}
+
+CRYO_TEST(GenLadder, Basic) {
+    GraphGenerator gen(42);
+    auto g = gen.ladder(4);
+    assert_eq(g.node_count(), (size_t)8);
+    assert_true(g.has_edge(0, 4));
+}
+
+CRYO_TEST(GenHypercube, Dim3) {
+    GraphGenerator gen(42);
+    auto g = gen.hypercube(3);
+    assert_eq(g.node_count(), (size_t)8);
+    for (int i = 0; i < 8; i++) assert_eq(g.out_degree(i), (size_t)3);
+}
+
+CRYO_TEST(GenFriendship, Basic) {
+    GraphGenerator gen(42);
+    auto g = gen.friendship(3);
+    assert_eq(g.node_count(), (size_t)7);
+    assert_eq(g.out_degree(0), (size_t)6);
+}
+
+CRYO_TEST(GenCircLadder, Basic) {
+    GraphGenerator gen(42);
+    auto g = gen.circular_ladder(4);
+    assert_eq(g.node_count(), (size_t)8);
+    for (int i = 0; i < 8; i++) assert_eq(g.out_degree(i), (size_t)3);
+}

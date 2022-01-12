@@ -289,4 +289,64 @@ Graph GraphGenerator::petersen() {
     return g;
 }
 
+Graph GraphGenerator::wheel(size_t n) {
+    if (n < 4) throw std::runtime_error("wheel: n must be >= 4");
+    Graph g(GraphType::Undirected);
+    for (size_t i = 0; i < n; i++) g.add_node_with_id(i);
+    for (size_t i = 1; i < n; i++) g.add_edge(0, i);
+    for (size_t i = 1; i < n - 1; i++) g.add_edge(i, i + 1);
+    g.add_edge(n - 1, 1);
+    return g;
+}
+
+Graph GraphGenerator::ladder(size_t n) {
+    Graph g(GraphType::Undirected);
+    for (size_t i = 0; i < 2 * n; i++) g.add_node_with_id(i);
+    for (size_t i = 0; i < n - 1; i++) {
+        g.add_edge(i, i + 1);
+        g.add_edge(n + i, n + i + 1);
+    }
+    for (size_t i = 0; i < n; i++) g.add_edge(i, n + i);
+    return g;
+}
+
+Graph GraphGenerator::hypercube(size_t dim) {
+    size_t n = 1u << dim;
+    Graph g(GraphType::Undirected);
+    for (size_t i = 0; i < n; i++) g.add_node_with_id(i);
+    for (size_t i = 0; i < n; i++) {
+        for (size_t d = 0; d < dim; d++) {
+            size_t j = i ^ (1u << d);
+            if (i < j) g.add_edge(i, j);
+        }
+    }
+    return g;
+}
+
+Graph GraphGenerator::friendship(size_t n) {
+    Graph g(GraphType::Undirected);
+    g.add_node_with_id(0);
+    for (size_t i = 0; i < n; i++) {
+        size_t a = 2 * i + 1, b = 2 * i + 2;
+        g.add_node_with_id(a);
+        g.add_node_with_id(b);
+        g.add_edge(0, a);
+        g.add_edge(0, b);
+        g.add_edge(a, b);
+    }
+    return g;
+}
+
+Graph GraphGenerator::circular_ladder(size_t n) {
+    if (n < 3) throw std::runtime_error("circular_ladder: n must be >= 3");
+    Graph g(GraphType::Undirected);
+    for (size_t i = 0; i < 2 * n; i++) g.add_node_with_id(i);
+    for (size_t i = 0; i < n; i++) {
+        g.add_edge(i, (i + 1) % n);
+        g.add_edge(n + i, n + ((i + 1) % n));
+        g.add_edge(i, n + i);
+    }
+    return g;
+}
+
 } // namespace cryo

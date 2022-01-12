@@ -32,6 +32,11 @@ public:
 
     Graph bipartite(size_t n1, size_t n2, double edge_prob);
     Graph petersen();
+    Graph wheel(size_t n);
+    Graph ladder(size_t n);
+    Graph hypercube(size_t dim);
+    Graph friendship(size_t n);
+    Graph circular_ladder(size_t n);
 
 private:
     std::mt19937_64 rng_;
