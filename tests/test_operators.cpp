@@ -1,5 +1,6 @@
 #include "test_framework.hpp"
 #include "operators/operators.hpp"
+#include "generator/generator.hpp"
 using namespace cryo;
 using namespace cryo_test;
 
