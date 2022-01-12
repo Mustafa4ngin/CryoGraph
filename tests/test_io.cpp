@@ -106,3 +106,36 @@ CRYO_TEST(IO, EdgeListComments) {
     assert_eq(g.node_count(), (size_t)3);
     assert_eq(g.edge_count(), (size_t)2);
 }
+
+CRYO_TEST(IO, JsonRoundTrip) {
+    Graph g(GraphType::Directed);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1, 2.5); g.add_edge(1, 2); g.add_edge(2, 3, 3.0);
+    std::stringstream ss;
+    GraphSerializer::write_json(g, ss);
+    auto g2 = GraphSerializer::read_json(ss);
+    assert_eq(g2.node_count(), (size_t)4);
+    assert_true(g2.has_edge(0, 1));
+    assert_true(g2.has_edge(2, 3));
+    assert_true(g2.is_directed());
+}
+
+CRYO_TEST(IO, JsonUndirected) {
+    Graph g(GraphType::Undirected);
+    g.add_node_with_id(0); g.add_node_with_id(1);
+    g.add_edge(0, 1);
+    auto json = GraphSerializer::to_json_string(g);
+    assert_true(json.find("\"directed\": false") != std::string::npos);
+}
+
+CRYO_TEST(IO, GraphMLOutput) {
+    Graph g(GraphType::Directed);
+    g.add_node_with_id(0); g.add_node_with_id(1);
+    g.add_edge(0, 1, 5.0);
+    std::stringstream ss;
+    GraphSerializer::write_graphml(g, ss, "test");
+    auto out = ss.str();
+    assert_true(out.find("<graphml") != std::string::npos);
+    assert_true(out.find("n0") != std::string::npos);
+    assert_true(out.find("5") != std::string::npos);
+}

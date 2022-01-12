@@ -26,6 +26,13 @@ public:
 
     static size_t binary_size(const Graph& g);
 
+    static void write_json(const Graph& g, std::ostream& out);
+    static Graph read_json(std::istream& in);
+    static std::string to_json_string(const Graph& g);
+
+    static void write_graphml(const Graph& g, std::ostream& out,
+                              const std::string& name = "G");
+
     static constexpr uint32_t FORMAT_MAGIC = 0x43525947;
     static constexpr uint32_t FORMAT_VERSION = 1;
 };

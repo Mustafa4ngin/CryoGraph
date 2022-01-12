@@ -218,4 +218,128 @@ size_t GraphSerializer::binary_size(const Graph& g) {
     return header + nodes + edges;
 }
 
+void GraphSerializer::write_json(const Graph& g, std::ostream& out) {
+    out << "{\n";
+    out << "  \"directed\": " << (g.is_directed() ? "true" : "false") << ",\n";
+    out << "  \"nodes\": [";
+    auto ids = g.node_ids();
+    for (size_t i = 0; i < ids.size(); i++) {
+        if (i > 0) out << ", ";
+        out << ids[i];
+    }
+    out << "],\n";
+    out << "  \"edges\": [\n";
+
+    std::unordered_set<EdgeId> seen;
+    bool first = true;
+    for (auto nid : ids) {
+        for (auto& e : g.out_edges(nid)) {
+            if (!g.is_directed() && e.src > e.dst) continue;
+            if (!seen.insert(e.id).second) continue;
+            if (!first) out << ",\n";
+            out << "    {\"src\": " << e.src << ", \"dst\": " << e.dst
+                << ", \"weight\": " << e.weight << "}";
+            first = false;
+        }
+    }
+    out << "\n  ]\n}\n";
+}
+
+Graph GraphSerializer::read_json(std::istream& in) {
+    std::string content((std::istreambuf_iterator<char>(in)),
+                         std::istreambuf_iterator<char>());
+
+    bool directed = content.find("\"directed\": true") != std::string::npos;
+    Graph g(directed ? GraphType::Directed : GraphType::Undirected);
+
+    auto extract_array = [&](const std::string& key) -> std::string {
+        auto pos = content.find("\"" + key + "\"");
+        if (pos == std::string::npos) return "";
+        auto start = content.find('[', pos);
+        if (start == std::string::npos) return "";
+        int depth = 1;
+        size_t end = start + 1;
+        while (end < content.size() && depth > 0) {
+            if (content[end] == '[') depth++;
+            else if (content[end] == ']') depth--;
+            end++;
+        }
+        return content.substr(start + 1, end - start - 2);
+    };
+
+    std::string nodes_str = extract_array("nodes");
+    std::istringstream nss(nodes_str);
+    std::string token;
+    while (std::getline(nss, token, ',')) {
+        try {
+            NodeId nid = std::stoull(token);
+            if (!g.has_node(nid)) g.add_node_with_id(nid);
+        } catch (...) {}
+    }
+
+    std::string edges_str = extract_array("edges");
+    size_t pos = 0;
+    while ((pos = edges_str.find("{", pos)) != std::string::npos) {
+        auto end = edges_str.find("}", pos);
+        if (end == std::string::npos) break;
+        std::string obj = edges_str.substr(pos, end - pos + 1);
+
+        auto extract_num = [&](const std::string& field) -> double {
+            auto fp = obj.find("\"" + field + "\"");
+            if (fp == std::string::npos) return 0;
+            auto cp = obj.find(':', fp);
+            if (cp == std::string::npos) return 0;
+            return std::stod(obj.substr(cp + 1));
+        };
+
+        NodeId src = static_cast<NodeId>(extract_num("src"));
+        NodeId dst = static_cast<NodeId>(extract_num("dst"));
+        double weight = extract_num("weight");
+        if (weight == 0) weight = 1.0;
+
+        if (g.has_node(src) && g.has_node(dst)) g.add_edge(src, dst, weight);
+        pos = end + 1;
+    }
+
+    return g;
+}
+
+std::string GraphSerializer::to_json_string(const Graph& g) {
+    std::ostringstream oss;
+    write_json(g, oss);
+    return oss.str();
+}
+
+void GraphSerializer::write_graphml(const Graph& g, std::ostream& out,
+                                     const std::string& name) {
+    out << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+    out << "<graphml xmlns=\"http://graphml.graphstruct.org/graphml\">\n";
+    out << "  <key id=\"weight\" for=\"edge\" attr.name=\"weight\" attr.type=\"double\">\n";
+    out << "    <default>1.0</default>\n";
+    out << "  </key>\n";
+    std::string edge_default = g.is_directed() ? "directed" : "undirected";
+    out << "  <graph id=\"" << name << "\" edgedefault=\"" << edge_default << "\">\n";
+
+    for (auto nid : g.node_ids()) {
+        out << "    <node id=\"n" << nid << "\"/>\n";
+    }
+
+    std::unordered_set<EdgeId> seen;
+    size_t eid = 0;
+    for (auto nid : g.node_ids()) {
+        for (auto& e : g.out_edges(nid)) {
+            if (!g.is_directed() && e.src > e.dst) continue;
+            if (!seen.insert(e.id).second) continue;
+            out << "    <edge id=\"e" << eid++ << "\" source=\"n" << e.src
+                << "\" target=\"n" << e.dst << "\">\n";
+            if (e.weight != 1.0) {
+                out << "      <data key=\"weight\">" << e.weight << "</data>\n";
+            }
+            out << "    </edge>\n";
+        }
+    }
+
+    out << "  </graph>\n</graphml>\n";
+}
+
 } // namespace cryo
