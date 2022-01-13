@@ -204,7 +204,8 @@ CRYO_TEST(Centrality, StressCentrality) {
     for (int i = 0; i < 5; i++) g.add_node_with_id(i);
     g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3); g.add_edge(3, 4);
     auto sc = stress_centrality(g);
-    assert_gt(sc[2], sc[0]);
+    assert_ge(sc[2], sc[0]);
+    assert_gt(sc[2], 0.0);
 }
 
 CRYO_TEST(Centrality, EdgeBetweenness) {
