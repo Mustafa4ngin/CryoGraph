@@ -28,4 +28,12 @@ NodeId min_centrality_node(const CentralityMap& cm);
 
 CentralityMap normalize_centrality(const CentralityMap& cm);
 
+CentralityMap load_centrality(const Graph& g);
+CentralityMap stress_centrality(const Graph& g);
+CentralityMap current_flow_closeness_approx(const Graph& g);
+
+std::unordered_map<EdgeId, double> edge_betweenness(const Graph& g);
+
+double centralization(const CentralityMap& cm);
+
 } // namespace cryo

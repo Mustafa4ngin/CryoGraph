@@ -191,6 +191,38 @@ CRYO_TEST(PageRank, VectorOptConvergence) {
     assert_near(total, 1.0, 1e-6);
 }
 
+CRYO_TEST(Centrality, LoadCentrality) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3);
+    auto lc = load_centrality(g);
+    assert_gt(lc[1], lc[0]);
+}
+
+CRYO_TEST(Centrality, StressCentrality) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 5; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3); g.add_edge(3, 4);
+    auto sc = stress_centrality(g);
+    assert_gt(sc[2], sc[0]);
+}
+
+CRYO_TEST(Centrality, EdgeBetweenness) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3);
+    auto eb = edge_betweenness(g);
+    assert_false(eb.empty());
+}
+
+CRYO_TEST(Centrality, Centralization) {
+    GraphGenerator gen(42);
+    auto g = gen.star(5);
+    auto dc = degree_centrality(g);
+    double c = centralization(dc);
+    assert_gt(c, 0.5);
+}
+
 CRYO_TEST(PageRank, VectorOptDangling) {
     Graph g(GraphType::Directed);
     for (int i = 0; i < 3; i++) g.add_node_with_id(i);

@@ -312,4 +312,122 @@ CentralityMap normalize_centrality(const CentralityMap& cm) {
     return result;
 }
 
+CentralityMap load_centrality(const Graph& g) {
+    CentralityMap cm;
+    auto ids = g.node_ids();
+    for (auto nid : ids) {
+        size_t count = 0;
+        for (auto& e : g.out_edges(nid)) {
+            count += g.out_degree(e.dst);
+        }
+        cm[nid] = static_cast<double>(count);
+    }
+    return cm;
+}
+
+CentralityMap stress_centrality(const Graph& g) {
+    CentralityMap cm;
+    auto ids = g.node_ids();
+    size_t n = ids.size();
+    if (n == 0) return cm;
+
+    std::unordered_map<NodeId, size_t> id_to_idx;
+    for (size_t i = 0; i < n; i++) id_to_idx[ids[i]] = i;
+    for (auto nid : ids) cm[nid] = 0.0;
+
+    std::vector<double> sigma(n), dist(n);
+
+    for (size_t si = 0; si < n; si++) {
+        for (size_t i = 0; i < n; i++) { sigma[i] = 0; dist[i] = -1; }
+        sigma[si] = 1; dist[si] = 0;
+
+        std::stack<size_t> order;
+        std::queue<size_t> q;
+        q.push(si);
+
+        while (!q.empty()) {
+            size_t vi = q.front(); q.pop();
+            order.push(vi);
+            for (auto& e : g.out_edges(ids[vi])) {
+                size_t wi = id_to_idx[e.dst];
+                if (dist[wi] < 0) { q.push(wi); dist[wi] = dist[vi] + 1; }
+                if (dist[wi] == dist[vi] + 1) sigma[wi] += sigma[vi];
+            }
+        }
+
+        while (!order.empty()) {
+            size_t wi = order.top(); order.pop();
+            if (wi != si && sigma[wi] > 0) {
+                cm[ids[wi]] += sigma[wi];
+            }
+        }
+    }
+    return cm;
+}
+
+CentralityMap current_flow_closeness_approx(const Graph& g) {
+    return closeness_centrality(g, true);
+}
+
+std::unordered_map<EdgeId, double> edge_betweenness(const Graph& g) {
+    std::unordered_map<EdgeId, double> eb;
+    auto ids = g.node_ids();
+    size_t n = ids.size();
+    if (n == 0) return eb;
+
+    std::unordered_map<NodeId, size_t> id_to_idx;
+    for (size_t i = 0; i < n; i++) id_to_idx[ids[i]] = i;
+
+    std::vector<double> sigma(n), dist(n), delta(n);
+    std::vector<std::vector<size_t>> preds(n);
+
+    for (size_t si = 0; si < n; si++) {
+        for (size_t i = 0; i < n; i++) {
+            sigma[i] = 0; dist[i] = -1; delta[i] = 0; preds[i].clear();
+        }
+        sigma[si] = 1; dist[si] = 0;
+
+        std::stack<size_t> order;
+        std::queue<size_t> q;
+        q.push(si);
+
+        while (!q.empty()) {
+            size_t vi = q.front(); q.pop();
+            order.push(vi);
+            for (auto& e : g.out_edges(ids[vi])) {
+                size_t wi = id_to_idx[e.dst];
+                if (dist[wi] < 0) { q.push(wi); dist[wi] = dist[vi] + 1; }
+                if (dist[wi] == dist[vi] + 1) { sigma[wi] += sigma[vi]; preds[wi].push_back(vi); }
+            }
+        }
+
+        while (!order.empty()) {
+            size_t wi = order.top(); order.pop();
+            for (auto vi : preds[wi]) {
+                double c = (sigma[vi] / sigma[wi]) * (1.0 + delta[wi]);
+                delta[vi] += c;
+
+                const Edge* edge = g.get_edge(ids[vi], ids[wi]);
+                if (edge) eb[edge->id] += c;
+            }
+        }
+    }
+
+    if (!g.is_directed()) {
+        for (auto& [_, v] : eb) v /= 2.0;
+    }
+    return eb;
+}
+
+double centralization(const CentralityMap& cm) {
+    if (cm.size() <= 1) return 0.0;
+    double max_val = -1;
+    for (auto& [_, v] : cm) max_val = std::max(max_val, v);
+    double sum_diff = 0;
+    for (auto& [_, v] : cm) sum_diff += max_val - v;
+    double n = static_cast<double>(cm.size());
+    double max_possible = (n - 1) * max_val;
+    return max_possible > 1e-15 ? sum_diff / max_possible : 0.0;
+}
+
 } // namespace cryo
