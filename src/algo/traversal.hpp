@@ -46,4 +46,11 @@ size_t count_reachable(const Graph& g, NodeId start);
 
 bool is_dag(const Graph& g);
 
+std::vector<std::vector<NodeId>> topological_layers(const Graph& g);
+std::vector<NodeId> longest_path_dag(const Graph& g);
+size_t longest_path_length_dag(const Graph& g);
+
+std::vector<NodeId> dfs_preorder(const Graph& g, NodeId start);
+std::vector<NodeId> dfs_postorder(const Graph& g, NodeId start);
+
 } // namespace cryo

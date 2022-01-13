@@ -247,3 +247,31 @@ CRYO_TEST(LevelOrder, EmptyGraph) {
     auto lo = level_order(g, 99);
     assert_true(lo.levels.empty());
 }
+
+CRYO_TEST(TopoLayers, Basic) {
+    Graph g(GraphType::Directed);
+    for (int i = 0; i < 5; i++) g.add_node_with_id(i);
+    g.add_edge(0, 2); g.add_edge(1, 2); g.add_edge(2, 3); g.add_edge(2, 4);
+    auto layers = topological_layers(g);
+    assert_eq(layers.size(), (size_t)3);
+    assert_eq(layers[0].size(), (size_t)2);
+}
+
+CRYO_TEST(LongestPath, DAG) {
+    Graph g(GraphType::Directed);
+    for (int i = 0; i < 5; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3); g.add_edge(3, 4);
+    g.add_edge(0, 4);
+    assert_eq(longest_path_length_dag(g), (size_t)4);
+}
+
+CRYO_TEST(DFSOrder, PrePost) {
+    Graph g(GraphType::Directed);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(0, 2); g.add_edge(1, 3);
+    auto pre = dfs_preorder(g, 0);
+    auto post = dfs_postorder(g, 0);
+    assert_eq(pre.size(), (size_t)4);
+    assert_eq(post.size(), (size_t)4);
+    assert_eq(pre[0], (NodeId)0);
+}

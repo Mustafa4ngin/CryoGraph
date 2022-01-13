@@ -388,4 +388,78 @@ bool is_dag(const Graph& g) {
     return g.is_directed() && !has_cycle(g);
 }
 
+std::vector<std::vector<NodeId>> topological_layers(const Graph& g) {
+    std::vector<std::vector<NodeId>> layers;
+    if (!g.is_directed()) return layers;
+
+    std::unordered_map<NodeId, size_t> in_deg;
+    auto ids = g.node_ids();
+    for (auto nid : ids) in_deg[nid] = g.in_degree(nid);
+
+    std::queue<NodeId> q;
+    for (auto& [nid, deg] : in_deg) {
+        if (deg == 0) q.push(nid);
+    }
+
+    while (!q.empty()) {
+        std::vector<NodeId> layer;
+        size_t sz = q.size();
+        for (size_t i = 0; i < sz; i++) {
+            NodeId cur = q.front(); q.pop();
+            layer.push_back(cur);
+            for (auto& e : g.out_edges(cur)) {
+                if (--in_deg[e.dst] == 0) q.push(e.dst);
+            }
+        }
+        std::sort(layer.begin(), layer.end());
+        layers.push_back(std::move(layer));
+    }
+    return layers;
+}
+
+std::vector<NodeId> longest_path_dag(const Graph& g) {
+    if (!g.is_directed()) return {};
+    auto topo = topological_sort(g);
+    if (topo.empty()) return {};
+
+    std::unordered_map<NodeId, double> dist;
+    std::unordered_map<NodeId, NodeId> prev;
+    for (auto nid : topo) { dist[nid] = 0; prev[nid] = INVALID_NODE; }
+
+    for (auto u : topo) {
+        for (auto& e : g.out_edges(u)) {
+            if (dist[u] + e.weight > dist[e.dst]) {
+                dist[e.dst] = dist[u] + e.weight;
+                prev[e.dst] = u;
+            }
+        }
+    }
+
+    NodeId end_node = topo[0];
+    for (auto nid : topo) {
+        if (dist[nid] > dist[end_node]) end_node = nid;
+    }
+
+    std::vector<NodeId> path;
+    NodeId cur = end_node;
+    while (cur != INVALID_NODE) { path.push_back(cur); cur = prev[cur]; }
+    std::reverse(path.begin(), path.end());
+    return path;
+}
+
+size_t longest_path_length_dag(const Graph& g) {
+    auto p = longest_path_dag(g);
+    return p.size() > 0 ? p.size() - 1 : 0;
+}
+
+std::vector<NodeId> dfs_preorder(const Graph& g, NodeId start) {
+    auto res = dfs(g, start);
+    return res.pre_order;
+}
+
+std::vector<NodeId> dfs_postorder(const Graph& g, NodeId start) {
+    auto res = dfs(g, start);
+    return res.post_order;
+}
+
 } // namespace cryo
