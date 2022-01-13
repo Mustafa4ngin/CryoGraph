@@ -61,6 +61,11 @@ public:
     std::vector<NodeId> leaf_nodes() const;
     std::vector<NodeId> root_nodes() const;
     bool is_empty() const { return nodes_.empty(); }
+    void add_nodes(size_t count);
+    void add_edges_batch(const std::vector<std::tuple<NodeId, NodeId, double>>& edges);
+    void remove_nodes(const std::vector<NodeId>& nodes);
+    Graph filter_by_weight(double min_weight, double max_weight) const;
+    Graph filter_by_degree(size_t min_deg, size_t max_deg = SIZE_MAX) const;
     bool is_tree() const;
     size_t max_degree() const;
     size_t min_degree() const;

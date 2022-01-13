@@ -470,6 +470,46 @@ CRYO_TEST(Core, TransposeRadj) {
     assert_eq(t.in_degree(b), (size_t)0);
 }
 
+CRYO_TEST(Core, BatchAddNodes) {
+    Graph g(GraphType::Directed);
+    g.add_nodes(5);
+    assert_eq(g.node_count(), (size_t)5);
+}
+
+CRYO_TEST(Core, BatchAddEdges) {
+    Graph g(GraphType::Directed);
+    g.add_nodes(3);
+    g.add_edges_batch({{0,1,1.0},{1,2,2.0},{0,2,3.0}});
+    assert_eq(g.edge_count(), (size_t)3);
+    assert_near(g.get_edge(0,2)->weight, 3.0);
+}
+
+CRYO_TEST(Core, BatchRemoveNodes) {
+    Graph g(GraphType::Directed);
+    g.add_nodes(5);
+    g.add_edge(0, 1); g.add_edge(2, 3);
+    g.remove_nodes({1, 3});
+    assert_eq(g.node_count(), (size_t)3);
+}
+
+CRYO_TEST(Core, FilterByWeight) {
+    Graph g(GraphType::Undirected);
+    g.add_nodes(3);
+    g.add_edge(0, 1, 5.0); g.add_edge(1, 2, 1.0);
+    auto f = g.filter_by_weight(3.0, 10.0);
+    assert_true(f.has_edge(0, 1));
+    assert_false(f.has_edge(1, 2));
+}
+
+CRYO_TEST(Core, FilterByDegree) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(0, 2); g.add_edge(0, 3);
+    auto f = g.filter_by_degree(2);
+    assert_true(f.has_node(0));
+    assert_eq(f.node_count(), (size_t)1);
+}
+
 CRYO_TEST(Core, RemoveNodeUndirectedRadj) {
     Graph g(GraphType::Undirected);
     NodeId a = g.add_node(), b = g.add_node(), c = g.add_node();

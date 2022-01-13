@@ -464,6 +464,39 @@ size_t Graph::min_degree() const {
     return min_d;
 }
 
+void Graph::add_nodes(size_t count) {
+    for (size_t i = 0; i < count; i++) add_node();
+}
+
+void Graph::add_edges_batch(const std::vector<std::tuple<NodeId, NodeId, double>>& edges) {
+    for (auto& [src, dst, w] : edges) add_edge(src, dst, w);
+}
+
+void Graph::remove_nodes(const std::vector<NodeId>& nodes) {
+    for (auto nid : nodes) remove_node(nid);
+}
+
+Graph Graph::filter_by_weight(double min_weight, double max_weight) const {
+    Graph g(type_);
+    for (auto& [id, data] : nodes_) g.add_node_with_id(id);
+    for_each_edge([&](const Edge& e) {
+        if (!is_directed() && e.src > e.dst) return;
+        if (e.weight >= min_weight && e.weight <= max_weight) {
+            g.add_edge(e.src, e.dst, e.weight);
+        }
+    });
+    return g;
+}
+
+Graph Graph::filter_by_degree(size_t min_deg, size_t max_deg) const {
+    std::unordered_set<NodeId> keep;
+    for (auto& [id, _] : nodes_) {
+        size_t d = degree(id);
+        if (d >= min_deg && d <= max_deg) keep.insert(id);
+    }
+    return subgraph(keep);
+}
+
 Graph Graph::complement() const {
     Graph g(type_);
     for (auto& [id, data] : nodes_) {
