@@ -37,4 +37,18 @@ double jaccard_similarity(const Graph& g, NodeId a, NodeId b);
 
 size_t graph_diameter_approx(const Graph& g, size_t samples = 10);
 
+struct NeighborhoodProfile {
+    std::vector<size_t> expansion;
+    size_t effective_diameter;
+    double avg_expansion_rate;
+};
+
+NeighborhoodProfile neighborhood_profile(const Graph& g, NodeId src);
+
+std::vector<NodeId> closed_neighborhood(const Graph& g, NodeId nid);
+double neighborhood_overlap(const Graph& g, NodeId u, NodeId v);
+Graph ego_graph(const Graph& g, NodeId center, size_t radius = 1);
+
+std::vector<std::pair<NodeId, NodeId>> non_edges(const Graph& g, size_t max_count = 1000);
+
 } // namespace cryo

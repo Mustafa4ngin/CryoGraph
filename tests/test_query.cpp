@@ -177,3 +177,44 @@ CRYO_TEST(Query, DiameterApproxComplete) {
     size_t d = graph_diameter_approx(g, 6);
     assert_eq(d, (size_t)1);
 }
+
+CRYO_TEST(Query, NeighborhoodProfile) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 5; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3); g.add_edge(3, 4);
+    auto np = neighborhood_profile(g, 0);
+    assert_eq(np.expansion[0], (size_t)1);
+    assert_eq(np.expansion[1], (size_t)1);
+}
+
+CRYO_TEST(Query, ClosedNeighborhood) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 3; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(0, 2);
+    auto cn = closed_neighborhood(g, 0);
+    assert_eq(cn.size(), (size_t)3);
+}
+
+CRYO_TEST(Query, EgoGraph) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 5; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3); g.add_edge(3, 4);
+    auto ego = ego_graph(g, 1, 1);
+    assert_eq(ego.node_count(), (size_t)3);
+}
+
+CRYO_TEST(Query, NonEdges) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(2, 3);
+    auto ne = non_edges(g);
+    assert_eq(ne.size(), (size_t)4);
+}
+
+CRYO_TEST(Query, NeighborhoodOverlap) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 2); g.add_edge(0, 3); g.add_edge(1, 2); g.add_edge(1, 3);
+    double ov = neighborhood_overlap(g, 0, 1);
+    assert_near(ov, 1.0, 1e-6);
+}

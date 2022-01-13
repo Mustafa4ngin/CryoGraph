@@ -291,4 +291,100 @@ size_t graph_diameter_approx(const Graph& g, size_t samples) {
     return max_dist;
 }
 
+NeighborhoodProfile neighborhood_profile(const Graph& g, NodeId src) {
+    NeighborhoodProfile np;
+    np.effective_diameter = 0;
+    np.avg_expansion_rate = 0.0;
+
+    if (!g.has_node(src)) return np;
+
+    std::unordered_map<NodeId, size_t> dist;
+    std::queue<NodeId> q;
+    dist[src] = 0;
+    q.push(src);
+
+    while (!q.empty()) {
+        NodeId cur = q.front(); q.pop();
+        for (auto& e : g.out_edges(cur)) {
+            if (!dist.count(e.dst)) {
+                dist[e.dst] = dist[cur] + 1;
+                q.push(e.dst);
+            }
+        }
+    }
+
+    size_t max_dist = 0;
+    for (auto& [_, d] : dist) max_dist = std::max(max_dist, d);
+
+    np.expansion.resize(max_dist + 1, 0);
+    for (auto& [_, d] : dist) np.expansion[d]++;
+
+    size_t total = dist.size();
+    size_t ninety = static_cast<size_t>(total * 0.9);
+    size_t cumulative = 0;
+    for (size_t i = 0; i < np.expansion.size(); i++) {
+        cumulative += np.expansion[i];
+        if (cumulative >= ninety && np.effective_diameter == 0) {
+            np.effective_diameter = i;
+        }
+    }
+
+    if (np.expansion.size() > 1) {
+        double rate_sum = 0;
+        size_t count = 0;
+        size_t prev = np.expansion[0];
+        for (size_t i = 1; i < np.expansion.size(); i++) {
+            if (prev > 0) {
+                rate_sum += static_cast<double>(np.expansion[i]) / prev;
+                count++;
+            }
+            prev = np.expansion[i];
+        }
+        np.avg_expansion_rate = count > 0 ? rate_sum / count : 0.0;
+    }
+
+    return np;
+}
+
+std::vector<NodeId> closed_neighborhood(const Graph& g, NodeId nid) {
+    auto nbrs = g.neighbors(nid);
+    nbrs.push_back(nid);
+    std::sort(nbrs.begin(), nbrs.end());
+    return nbrs;
+}
+
+double neighborhood_overlap(const Graph& g, NodeId u, NodeId v) {
+    auto nu = g.neighbors(u);
+    auto nv = g.neighbors(v);
+    std::unordered_set<NodeId> su(nu.begin(), nu.end());
+    su.erase(v);
+    std::unordered_set<NodeId> sv(nv.begin(), nv.end());
+    sv.erase(u);
+
+    size_t intersect = 0;
+    for (auto n : su) { if (sv.count(n)) intersect++; }
+    size_t union_sz = su.size() + sv.size() - intersect;
+    return union_sz > 0 ? static_cast<double>(intersect) / union_sz : 0.0;
+}
+
+Graph ego_graph(const Graph& g, NodeId center, size_t radius) {
+    auto nbrs = k_hop_neighbors(g, center, radius);
+    std::unordered_set<NodeId> keep(nbrs.begin(), nbrs.end());
+    keep.insert(center);
+    return g.subgraph(keep);
+}
+
+std::vector<std::pair<NodeId, NodeId>> non_edges(const Graph& g, size_t max_count) {
+    std::vector<std::pair<NodeId, NodeId>> result;
+    auto ids = g.node_ids();
+    for (size_t i = 0; i < ids.size() && result.size() < max_count; i++) {
+        for (size_t j = i + 1; j < ids.size() && result.size() < max_count; j++) {
+            if (!g.has_edge(ids[i], ids[j]) && !g.has_edge(ids[j], ids[i])) {
+                result.push_back({ids[i], ids[j]});
+            }
+        }
+    }
+    return result;
+}
+
 } // namespace cryo
