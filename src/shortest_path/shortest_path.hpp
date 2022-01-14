@@ -36,4 +36,10 @@ APSPResult floyd_warshall(const Graph& g);
 double path_weight(const Graph& g, const std::vector<NodeId>& path);
 size_t path_length(const std::vector<NodeId>& path);
 
+PathResult dijkstra_target(const Graph& g, NodeId src, NodeId target);
+PathResult multi_source_dijkstra(const Graph& g, const std::vector<NodeId>& sources);
+std::vector<NodeId> shortest_path(const Graph& g, NodeId src, NodeId dst);
+double shortest_distance(const Graph& g, NodeId src, NodeId dst);
+bool is_shortest_path(const Graph& g, const std::vector<NodeId>& path);
+
 } // namespace cryo

@@ -216,6 +216,40 @@ CRYO_TEST(FloydWarshall, VectorOptCorrectness) {
     assert_eq(p[3], (NodeId)3);
 }
 
+CRYO_TEST(ShortPath, DijkstraTarget) {
+    auto g = make_weighted_dag();
+    auto res = dijkstra_target(g, 0, 4);
+    auto p = res.reconstruct(4);
+    assert_false(p.empty());
+    assert_eq(p.front(), (NodeId)0);
+    assert_eq(p.back(), (NodeId)4);
+}
+
+CRYO_TEST(ShortPath, MultiSource) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 6; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1, 1); g.add_edge(1, 2, 1);
+    g.add_edge(3, 4, 1); g.add_edge(4, 5, 1);
+    auto res = multi_source_dijkstra(g, {0, 3});
+    assert_near(res.dist[0], 0.0);
+    assert_near(res.dist[3], 0.0);
+    assert_near(res.dist[2], 2.0);
+}
+
+CRYO_TEST(ShortPath, ShortestPathConvenience) {
+    auto g = make_weighted_dag();
+    auto p = shortest_path(g, 0, 4);
+    assert_false(p.empty());
+    assert_true(is_shortest_path(g, p));
+}
+
+CRYO_TEST(ShortPath, ShortestDistance) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 3; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1, 2.0); g.add_edge(1, 2, 3.0);
+    assert_near(shortest_distance(g, 0, 2), 5.0);
+}
+
 CRYO_TEST(FloydWarshall, VectorOptUndirected) {
     Graph g(GraphType::Undirected);
     for (int i = 0; i < 3; i++) g.add_node_with_id(i);

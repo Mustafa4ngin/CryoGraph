@@ -222,4 +222,86 @@ size_t path_length(const std::vector<NodeId>& path) {
     return path.size() > 0 ? path.size() - 1 : 0;
 }
 
+PathResult dijkstra_target(const Graph& g, NodeId src, NodeId target) {
+    PathResult res;
+    if (!g.has_node(src) || !g.has_node(target)) return res;
+
+    auto ids = g.node_ids();
+    for (auto nid : ids) res.dist[nid] = INF_WEIGHT;
+    res.dist[src] = 0.0;
+    res.prev[src] = INVALID_NODE;
+
+    using PQEntry = std::pair<double, NodeId>;
+    std::priority_queue<PQEntry, std::vector<PQEntry>, std::greater<PQEntry>> pq;
+    pq.push({0.0, src});
+
+    while (!pq.empty()) {
+        auto [d, u] = pq.top();
+        pq.pop();
+        if (u == target) break;
+        if (d > res.dist[u]) continue;
+
+        for (auto& e : g.out_edges(u)) {
+            double nd = d + e.weight;
+            if (nd < res.dist[e.dst]) {
+                res.dist[e.dst] = nd;
+                res.prev[e.dst] = u;
+                pq.push({nd, e.dst});
+            }
+        }
+    }
+    return res;
+}
+
+PathResult multi_source_dijkstra(const Graph& g, const std::vector<NodeId>& sources) {
+    PathResult res;
+    auto ids = g.node_ids();
+    for (auto nid : ids) res.dist[nid] = INF_WEIGHT;
+
+    using PQEntry = std::pair<double, NodeId>;
+    std::priority_queue<PQEntry, std::vector<PQEntry>, std::greater<PQEntry>> pq;
+
+    for (auto src : sources) {
+        if (g.has_node(src)) {
+            res.dist[src] = 0.0;
+            res.prev[src] = INVALID_NODE;
+            pq.push({0.0, src});
+        }
+    }
+
+    while (!pq.empty()) {
+        auto [d, u] = pq.top();
+        pq.pop();
+        if (d > res.dist[u]) continue;
+
+        for (auto& e : g.out_edges(u)) {
+            double nd = d + e.weight;
+            if (nd < res.dist[e.dst]) {
+                res.dist[e.dst] = nd;
+                res.prev[e.dst] = u;
+                pq.push({nd, e.dst});
+            }
+        }
+    }
+    return res;
+}
+
+std::vector<NodeId> shortest_path(const Graph& g, NodeId src, NodeId dst) {
+    auto res = dijkstra_target(g, src, dst);
+    return res.reconstruct(dst);
+}
+
+double shortest_distance(const Graph& g, NodeId src, NodeId dst) {
+    auto res = dijkstra_target(g, src, dst);
+    auto it = res.dist.find(dst);
+    return (it != res.dist.end()) ? it->second : INF_WEIGHT;
+}
+
+bool is_shortest_path(const Graph& g, const std::vector<NodeId>& path) {
+    if (path.size() < 2) return true;
+    double actual = path_weight(g, path);
+    double optimal = shortest_distance(g, path.front(), path.back());
+    return std::fabs(actual - optimal) < 1e-9;
+}
+
 } // namespace cryo
