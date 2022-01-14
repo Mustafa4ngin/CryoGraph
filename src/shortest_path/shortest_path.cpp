@@ -1,5 +1,6 @@
 #include "shortest_path/shortest_path.hpp"
 #include <algorithm>
+#include <cmath>
 #include <queue>
 
 namespace cryo {
