@@ -276,6 +276,31 @@ CRYO_TEST(Metrics, AvgClusteringOptimized) {
     assert_near(cc, 1.0, 1e-6);
 }
 
+CRYO_TEST(Metrics, DegreeDistribution) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 4; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(2, 3);
+    auto dd = degree_distribution(g);
+    assert_eq(dd.histogram[1], (size_t)2);
+    assert_eq(dd.histogram[2], (size_t)2);
+    assert_gt(dd.entropy, 0.0);
+}
+
+CRYO_TEST(Metrics, RichClub) {
+    GraphGenerator gen(42);
+    auto g = gen.complete(5);
+    double rc = rich_club_coefficient(g, 2);
+    assert_near(rc, 1.0, 1e-6);
+}
+
+CRYO_TEST(Metrics, GlobalEfficiency) {
+    Graph g(GraphType::Undirected);
+    for (int i = 0; i < 3; i++) g.add_node_with_id(i);
+    g.add_edge(0, 1); g.add_edge(1, 2); g.add_edge(0, 2);
+    double eff = global_efficiency(g);
+    assert_gt(eff, 0.5);
+}
+
 CRYO_TEST(Metrics, AdjacencyMatrix) {
     Graph g(GraphType::Undirected);
     for (int i = 0; i < 3; i++) g.add_node_with_id(i);

@@ -46,6 +46,20 @@ GraphSummary summarize(const Graph& g);
 
 double average_path_length(const Graph& g);
 
+struct DegreeDistribution {
+    std::unordered_map<size_t, size_t> histogram;
+    double entropy;
+    double variance;
+    size_t mode;
+};
+
+DegreeDistribution degree_distribution(const Graph& g);
+
+double transitivity(const Graph& g);
+double rich_club_coefficient(const Graph& g, size_t k);
+double efficiency(const Graph& g);
+double global_efficiency(const Graph& g);
+
 struct MatrixResult {
     std::vector<std::vector<double>> data;
     std::vector<NodeId> node_order;

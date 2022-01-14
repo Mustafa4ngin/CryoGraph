@@ -273,6 +273,83 @@ std::string GraphSummary::to_string() const {
     return oss.str();
 }
 
+DegreeDistribution degree_distribution(const Graph& g) {
+    DegreeDistribution dd;
+    auto ids = g.node_ids();
+    if (ids.empty()) { dd.entropy = 0; dd.variance = 0; dd.mode = 0; return dd; }
+
+    double sum = 0, sum_sq = 0;
+    for (auto nid : ids) {
+        size_t d = g.degree(nid);
+        dd.histogram[d]++;
+        sum += d;
+        sum_sq += d * d;
+    }
+
+    double n = static_cast<double>(ids.size());
+    double mean = sum / n;
+    dd.variance = sum_sq / n - mean * mean;
+
+    dd.entropy = 0;
+    for (auto& [d, cnt] : dd.histogram) {
+        double p = static_cast<double>(cnt) / n;
+        if (p > 0) dd.entropy -= p * std::log2(p);
+    }
+
+    dd.mode = 0;
+    size_t mode_count = 0;
+    for (auto& [d, cnt] : dd.histogram) {
+        if (cnt > mode_count) { mode_count = cnt; dd.mode = d; }
+    }
+    return dd;
+}
+
+double transitivity(const Graph& g) {
+    return global_clustering_coefficient(g);
+}
+
+double rich_club_coefficient(const Graph& g, size_t k) {
+    auto ids = g.node_ids();
+    std::unordered_set<NodeId> rich;
+    for (auto nid : ids) {
+        if (g.degree(nid) > k) rich.insert(nid);
+    }
+    if (rich.size() <= 1) return 0.0;
+
+    size_t edges_among = 0;
+    g.for_each_edge([&](const Edge& e) {
+        if (!g.is_directed() && e.src > e.dst) return;
+        if (rich.count(e.src) && rich.count(e.dst)) edges_among++;
+    });
+
+    double n_rich = static_cast<double>(rich.size());
+    double max_edges = n_rich * (n_rich - 1);
+    if (!g.is_directed()) max_edges /= 2.0;
+    return max_edges > 0 ? static_cast<double>(edges_among) / max_edges : 0.0;
+}
+
+double efficiency(const Graph& g) {
+    return global_efficiency(g);
+}
+
+double global_efficiency(const Graph& g) {
+    auto ids = g.node_ids();
+    if (ids.size() <= 1) return 0.0;
+    double sum_inv = 0;
+    size_t pairs = 0;
+    for (auto src : ids) {
+        auto dists = bfs_distances(g, src);
+        for (auto& [dst, d] : dists) {
+            if (src != dst && d > 0) {
+                sum_inv += 1.0 / static_cast<double>(d);
+                pairs++;
+            }
+        }
+    }
+    double n = static_cast<double>(ids.size());
+    return sum_inv / (n * (n - 1));
+}
+
 MatrixResult adjacency_matrix(const Graph& g) {
     MatrixResult res;
     res.node_order = g.node_ids();
